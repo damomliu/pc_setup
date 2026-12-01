@@ -8,11 +8,26 @@ function Set-LauncherState([string]$State) {
 }
 
 function Read-HerdrJson {
-    $output = & $herdr --session default @args
-    if ($LASTEXITCODE -ne 0) {
-        throw "Herdr $args 回傳 $LASTEXITCODE"
+    $startInfo = [Diagnostics.ProcessStartInfo]::new($herdr)
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.StandardOutputEncoding = [Text.Encoding]::UTF8
+    foreach ($argument in @('--session', 'default') + $args) {
+        $startInfo.ArgumentList.Add($argument)
     }
-    $output | ConvertFrom-Json
+
+    $process = [Diagnostics.Process]::Start($startInfo)
+    try {
+        $output = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            throw "Herdr $args 回傳 $($process.ExitCode)"
+        }
+        $output | ConvertFrom-Json
+    } finally {
+        $process.Dispose()
+    }
 }
 
 function Get-DefaultHerdr {
