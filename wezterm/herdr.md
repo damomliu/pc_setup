@@ -21,7 +21,6 @@
 | Prefix, I | Pane 總覽 |
 | Prefix, U | Agent 用量 |
 | Prefix, Y / Prefix, Shift+Y | 開啟 Yazi |
-| Prefix, Shift+S | 卸載 SSHFS |
 | Prefix, T | Git Graph |
 
 ## 快速鍵
@@ -52,10 +51,9 @@
 - `Prefix, M` -- 依目前 workspace 的 tab 順序選擇目的地, 將 pane 移至該 tab 右側並聚焦. 初始反白停在 `(current)` 下一列, 若目前是最後一個 tab 就停在 `N. 新增 tab`. 確認 `(current)` 會留在選單. 按 N 可直接新增 tab 並移入 pane.
 - `Prefix, Shift+M` -- 選擇 workspace, 將目前 pane 移至該 workspace 的 active tab 右側並聚焦該 pane. 選單依 workspace 順序顯示, linked worktree 列在同 repo 的主 workspace 下方並加上 `>`. 初始反白停在 `(current)`, 確認該列會留在選單.
 - `Prefix, U` -- popup 以彩色進度條顯示 Claude/Codex usage (5h/Wk), `U` 切換剩餘/已使用, `T` 切換相對/重置時間, `R` 重新查詢, `Space`/`Esc`/`Enter` 關閉; 需要 [quota-cli](#quota-cli)
-- `Prefix, Y` -- 右側 split 開 Yazi, 瀏覽目前 pane 的本機或 SSH 遠端目錄; 見 [Yazi / SSHFS](#yazi--sshfs)
+- `Prefix, Y` -- 右側 split 開 Yazi, 本機 pane 開本機 cwd, SSH pane 直接開遠端 yazi; 見 [Yazi](#yazi)
 - `Prefix, Shift+Y` -- 同 `Prefix, Y`, 但在目前 workspace 新增 tab 開 Yazi
-- `Prefix, Shift+S` -- 列出 sshfs 掛載點, 選擇後卸載
-- `Prefix, T` -- 在新 tab 以 git-graph-tui 顯示目前 repo 的 commit graph; 見 [Git Graph](#git-graph). `Prefix, Shift+G` 為 Herdr 預設的 new worktree, 不可占用
+- `Prefix, T` -- 在新 tab 以 git-graph-tui 顯示目前 repo 的 commit graph, SSH pane 直接開遠端 ggt; 見 [Git Graph](#git-graph). `Prefix, Shift+G` 為 Herdr 預設的 new worktree, 不可占用
 - `Prefix, S` 維持 Herdr 預設的 Settings
 ### Pane 移動 popup 安裝
 
@@ -149,21 +147,24 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 
 - WSL 使用 [herdr-git-graph.py](src/herdr-git-graph.py) popup, 以 focused pane 的 repo root 開官方 plugin `allient/git-graph-tui/integrations/herdr` 的 `graph` pane, 再 `tab focus`. 不直接綁 plugin action `git-graph-tui.open`, 因為從 TUI 觸發時新 tab 會留在背景. 不在 repo 時顯示錯誤.
 - 官方 plugin 只支援 Linux/macOS (sh scripts), Windows 改用 [herdr-git-graph.ps1](src/herdr-git-graph.ps1) popup: 不在 repo 時顯示錯誤; ggt 啟動失敗或非零結束時保留訊息, 按任意鍵才關閉 tab.
+- SSH pane: 不經 plugin, 新 tab 以 `ssh -t <host>` 直接執行遠端 ggt. Repo 取 `-DefaultPath` / `--default-path` (遠端不存在則 home) 所在的 repo root; 不在 repo 或遠端沒有 ggt 時顯示訊息, 不開 tab. 遠端探測與限制同 [Yazi](#yazi).
 
 | 項目 | Windows | WSL |
 |---|---|---|
 | ggt | [release](https://github.com/allient/git-graph-tui/releases) `git-graph-tui-x86_64-pc-windows-msvc.zip` (驗 sha256), `ggt.exe` -> `%USERPROFILE%\.cargo\bin` | `git-graph-tui-x86_64-unknown-linux-gnu.tar.xz` (驗 sha256), `ggt` -> `~/.cargo/bin` (plugin 固定會找此路徑) |
-| 開啟方式 | [herdr-git-graph.ps1](src/herdr-git-graph.ps1) -> `%APPDATA%\herdr\herdr-git-graph.ps1` (UTF-8 with BOM) | `herdr plugin install allient/git-graph-tui/integrations/herdr --yes`, 並將 [herdr-git-graph.py](src/herdr-git-graph.py) -> `~/.config/herdr/herdr-git-graph.py` (LF) |
-| `prefix+t` | 合併 repo config 的 popup command | 同 popup, command 改為 `python3 "$HOME/.config/herdr/herdr-git-graph.py"` |
+| 開啟方式 | [herdr-git-graph.ps1](src/herdr-git-graph.ps1) -> `%APPDATA%\herdr\herdr-git-graph.ps1` (UTF-8 with BOM), 另需 [共用模組](#yazi) | `herdr plugin install allient/git-graph-tui/integrations/herdr --yes`, 並將 [herdr-git-graph.py](src/herdr-git-graph.py) -> `~/.config/herdr/herdr-git-graph.py` (LF), 另需 [共用模組](#yazi) |
+| `prefix+t` | 合併 repo config 的 popup command | 同 popup, command 改為 `python3 "$HOME/.config/herdr/herdr-git-graph.py" --default-path /opt/aiont-vibration-monitoring` |
+| 遠端 ggt | 遠端 Linux 安裝 `ggt` 至 `PATH`, `~/.local/bin` 或 `~/.cargo/bin` | 同左 |
 | ggt 設定 | [git-graph-tui.toml](config/git-graph-tui.toml) -> `%USERPROFILE%\.config\git-graph-tui\config.toml` | 同一份 -> `~/.config/git-graph-tui/config.toml` |
 
-### Yazi / SSHFS
+### Yazi
 
-`Prefix, Y` 在右側 split 開 Yazi, `Prefix, Shift+Y` 改為新 tab (`-Target tab` / `--tab`). 一般 pane 開本機 cwd, SSH pane 掛載遠端 host 後開啟目錄. 在 Yazi 按 `q` 正常退出會關閉專用 pane, 若該 pane 是 tab 裡唯一的 pane, 也會關閉 tab. 啟動失敗時可在 pane 查看錯誤. `Prefix, Shift+S` 選擇掛載點並卸載, 若有 pane 正在使用會先提示.
+`Prefix, Y` 在右側 split 開 Yazi, `Prefix, Shift+Y` 改為新 tab (`-Target tab` / `--tab`). 一般 pane 開本機 cwd, SSH pane 以 `ssh -t <host>` 直接執行遠端 yazi (不經 sshfs). 在 Yazi 按 `q` 正常退出會關閉專用 pane, 若該 pane 是 tab 裡唯一的 pane, 也會關閉 tab. 啟動失敗時可在 pane 查看錯誤.
 
-- 遠端首次開啟會詢問 RemotePath; 已掛載時沿用該 host 上次路徑. `-DefaultPath` / `--default-path` 可指定預設路徑.
-- host 使用 `~/.ssh/config` 的 alias, 不支援含 `RemoteCommand` 的 alias.
-- 遠端一律掛載 `/`, 換目錄不必重掛; 遇到舊式掛載會先確認再改掛.
+- 遠端起點為 `-DefaultPath` / `--default-path` (config 為 `/opt/aiont-vibration-monitoring`), 遠端不存在則開遠端 home; 不詢問, 也不跟隨 SSH pane 目前的遠端 pwd.
+- 開啟前先以 `ssh -o BatchMode=yes` 探測遠端起點與工具路徑 (`PATH`, `~/.local/bin`, `~/.cargo/bin`); 遠端沒有 yazi 時顯示訊息, 不開 pane. 遠端需為 Linux/POSIX `sh`, 並以 key 認證.
+- host 使用 `~/.ssh/config` 的 alias, 只取 ssh 參數中的 host, 不帶 `-p`/`-i` 等選項; 不支援含 `RemoteCommand` 的 alias.
+- 遠端 yazi 使用遠端自己的設定, 下列 `e`/`o`/`Enter` 與 repo 的 yazi 設定只套用本機 Yazi.
 - 遠端大型 repo 使用 File Viewer 會很慢, 改用 Yazi 預設設定, 避免安裝會執行 git status 的外掛.
 - `e` 在同一 pane 用 `EDITOR` 編輯選取檔案或游標所在檔案. Windows 與 WSL 在 `EDITOR` 為空時都用 `vim`.
 - `o` 直接用 Glow 閱讀 `.md` 或 `.markdown`. 多選時讀第一個選取項目. Windows 使用 Git for Windows 隨附的 `less.exe` 翻頁, WSL 使用 Glow TUI. 在 renderer 按 `q` 回到 Yazi.
@@ -175,16 +176,25 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 |---|---|---|
 | Yazi | `winget install --id sxyazi.yazi -e` | 從 [GitHub release](https://github.com/sxyazi/yazi/releases) 下載 `yazi-x86_64-unknown-linux-gnu.zip`, 將 `yazi`, `ya` 放到 `~/.local/bin` |
 | Glow 2.1.0+ | `winget install --id charmbracelet.glow -e` | 從 [Glow releases](https://github.com/charmbracelet/glow/releases) 下載對應架構的 Linux binary, 將 `glow` 放到 `~/.local/bin` |
-| SSHFS | `winget install --id WinFsp.WinFsp -e` 與 `winget install --id SSHFS-Win.SSHFS-Win -e` | 安裝 `sshfs` |
-| 掛載 helper | [sshfs-mount.ps1](src/sshfs-mount.ps1) -> `%APPDATA%\herdr\sshfs-mount.ps1` | [sshfs-mount.sh](src/sshfs-mount.sh) -> `~/.local/bin/sshfs-mount` |
+| 遠端 yazi | 遠端 Linux 安裝 `yazi` 至 `PATH`, `~/.local/bin` 或 `~/.cargo/bin` | 同左 |
 | Yazi 設定 | [yazi.toml](config/yazi.toml) -> `%APPDATA%\yazi\config\yazi.toml` | 選用, -> `~/.config/yazi/yazi.toml` |
 | Yazi 快捷鍵 | [keymap.toml](config/keymap.toml) -> `%APPDATA%\yazi\config\keymap.toml` | -> `~/.config/yazi/keymap.toml` |
 | Yazi Markdown renderer | [render-markdown.yazi](config/yazi-plugins/render-markdown.yazi/) -> `%APPDATA%\yazi\config\plugins\render-markdown.yazi` | -> `~/.config/yazi/plugins/render-markdown.yazi` |
-| Popup helper | [herdr-sshfs.ps1](src/herdr-sshfs.ps1) -> `%APPDATA%\herdr\herdr-sshfs.ps1` (UTF-8 with BOM) | [herdr-sshfs.py](src/herdr-sshfs.py) -> `~/.config/herdr/herdr-sshfs.py` (LF) |
+| Popup helper | [herdr-yazi.ps1](src/herdr-yazi.ps1) -> `%APPDATA%\herdr\herdr-yazi.ps1` (UTF-8 with BOM) | [herdr-yazi.py](src/herdr-yazi.py) -> `~/.config/herdr/herdr-yazi.py` (LF) |
+| 共用模組 (Yazi 與 Git Graph) | [herdr-ssh-remote.ps1](src/herdr-ssh-remote.ps1) -> `%APPDATA%\herdr\herdr-ssh-remote.ps1` (UTF-8 with BOM) | [herdr_ssh_remote.py](src/herdr_ssh_remote.py) -> `~/.config/herdr/herdr_ssh_remote.py` (LF) |
 
 若已自訂 `yazi.toml` 或 `keymap.toml`, 請合併對應的 opener、規則與鍵位. 設定 `YAZI_CONFIG_HOME` 時, `yazi.toml`、`keymap.toml` 與 `plugins/` 都放在該目錄. WSL 有設定 `XDG_CONFIG_HOME` 時, 預設目錄是 `$XDG_CONFIG_HOME/yazi`. 從啟動 Yazi 的 shell 執行 `glow --version` 確認 `PATH` 上能使用既有的 Glow, 然後重開 Yazi. Windows 的 Herdr server 若仍繼承舊的 `PATH`, 在方便時重開 Herdr.
 
-合併 repo config 的 `prefix+y`, `prefix+shift+y` 與 `prefix+shift+s` command; 預設為 Windows, WSL 依註解替換.
+合併 repo config 的 `prefix+y` 與 `prefix+shift+y` command; 預設為 Windows, WSL 依註解替換. Yazi 所需的 `file.exe` 由 helper 自動使用 Git for Windows 版本, 也可用 `YAZI_FILE_ONE` 指定. 舊版的 `prefix+shift+s` (sshfs unmount) 已移除, 合併時一併刪除.
+
+### SSHFS (手動)
+
+sshfs 已與 Yazi / Git Graph 脫鉤, 只保留手動掛載 helper.
+
+| 項目 | Windows | WSL |
+|---|---|---|
+| SSHFS | `winget install --id WinFsp.WinFsp -e` 與 `winget install --id SSHFS-Win.SSHFS-Win -e` | 安裝 `sshfs` |
+| 掛載 helper | [sshfs-mount.ps1](src/sshfs-mount.ps1) -> `%APPDATA%\herdr\sshfs-mount.ps1` | [sshfs-mount.sh](src/sshfs-mount.sh) -> `~/.local/bin/sshfs-mount` |
 
 Windows 安裝或升級 SSHFS-Win 後, 需以系統管理員設定 `RunAs`, 否則可能出現 error 67:
 
@@ -192,7 +202,7 @@ Windows 安裝或升級 SSHFS-Win 後, 需以系統管理員設定 `RunAs`, 否�
 foreach ($n in 'sshfs.k','sshfs.kr') { New-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\WinFsp\Services\$n" -Name RunAs -Value '.' -PropertyType String -Force }
 ```
 
-Windows 使用 `\\sshfs.kr\<host>` 以 key 認證掛載遠端 `/`. SSHFS-Win 使用內建 Cygwin ssh, 讀取 `%USERPROFILE%\.ssh\config`, 部分 Windows 專用 option 可能不相容. Yazi 所需的 `file.exe` 由 helper 自動使用 Git for Windows 版本, 也可用 `YAZI_FILE_ONE` 指定.
+Windows 使用 `\\sshfs.kr\<host>` 以 key 認證掛載遠端 `/`. SSHFS-Win 使用內建 Cygwin ssh, 讀取 `%USERPROFILE%\.ssh\config`, 部分 Windows 專用 option 可能不相容.
 
 **手動掛載 / 卸載**
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 將 SSH host 的遠端 / 以 sshfs 掛載到 ~/mnt/<host>（遠端 /a/b 對應 ~/mnt/<host>/a/b），供 Yazi（Herdr Prefix, Y）瀏覽遠端檔案。
+# 將 SSH host 的遠端 / 以 sshfs 掛載到 ~/mnt/<host>（遠端 /a/b 對應 ~/mnt/<host>/a/b），供手動瀏覽遠端檔案（已與 Herdr Yazi 脫鉤）。
 # 部署位置：~/.local/bin/sshfs-mount（chmod +x，需 LF 換行）；需先安裝 sshfs。
 set -euo pipefail
 

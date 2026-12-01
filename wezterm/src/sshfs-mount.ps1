@@ -1,4 +1,4 @@
-﻿# 以 SSHFS-Win（\\sshfs.kr\<host>，key 認證）將 SSH host 的遠端 / 掛載成磁碟機代號（遠端 /a/b 對應 X:\a\b），供 Yazi（Herdr Prefix, Y）瀏覽遠端檔案。
+﻿# 以 SSHFS-Win（\\sshfs.kr\<host>，key 認證）將 SSH host 的遠端 / 掛載成磁碟機代號（遠端 /a/b 對應 X:\a\b），供手動瀏覽遠端檔案（已與 Herdr Yazi 脫鉤）。
 # 用法：sshfs-mount.ps1 <Host> [-Drive X] | -Unmount <X: | Host> | -List
 # 注意：必須存成 UTF-8 with BOM，否則 Windows PowerShell 5.1 會以 cp950 解析而壞掉。
 # 部署位置：%APPDATA%\herdr\sshfs-mount.ps1；需先安裝 WinFsp 與 SSHFS-Win。

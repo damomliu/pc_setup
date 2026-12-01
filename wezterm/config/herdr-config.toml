@@ -68,43 +68,37 @@ description = "show Claude/Codex usage"
 width = "60%"
 height = 12
 
-# Open Yazi in a right split: local cwd, or (when the focused pane runs ssh) the host's / via sshfs.
-# WSL: python3 "$HOME/.config/herdr/herdr-sshfs.py" open --default-path /opt/aiont-vibration-monitoring
+# Open Yazi in a right split: local cwd, or (when the focused pane runs ssh) the remote yazi
+# via `ssh -t`, starting at -DefaultPath (remote home if missing).
+# WSL: python3 "$HOME/.config/herdr/herdr-yazi.py" --default-path /opt/aiont-vibration-monitoring
 [[keys.command]]
 key = "prefix+y"
 type = "popup"
-command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-sshfs.ps1" -DefaultPath /opt/aiont-vibration-monitoring'
-description = "open yazi (local or sshfs remote)"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-yazi.ps1" -DefaultPath /opt/aiont-vibration-monitoring'
+description = "open yazi (local or ssh remote)"
 width = "50%"
 height = "25%"
 
 # Same as prefix+y, but opens Yazi in a new tab of the current workspace.
-# WSL: python3 "$HOME/.config/herdr/herdr-sshfs.py" open --tab --default-path /opt/aiont-vibration-monitoring
+# WSL: python3 "$HOME/.config/herdr/herdr-yazi.py" --tab --default-path /opt/aiont-vibration-monitoring
 [[keys.command]]
 key = "prefix+shift+y"
 type = "popup"
-command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-sshfs.ps1" -DefaultPath /opt/aiont-vibration-monitoring -Target tab'
-description = "open yazi in tab (local or sshfs remote)"
-width = "50%"
-height = "25%"
-
-# Pick an existing sshfs mount and unmount it. WSL: python3 "$HOME/.config/herdr/herdr-sshfs.py" unmount
-[[keys.command]]
-key = "prefix+shift+s"
-type = "popup"
-command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-sshfs.ps1" -Mode unmount'
-description = "sshfs unmount"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-yazi.ps1" -DefaultPath /opt/aiont-vibration-monitoring -Target tab'
+description = "open yazi in tab (local or ssh remote)"
 width = "50%"
 height = "25%"
 
 # Open git-graph-tui (ggt) in a new tab for the focused pane's repo; quitting ggt closes the tab.
-# WSL: python3 "$HOME/.config/herdr/herdr-git-graph.py"
+# When the focused pane runs ssh, runs the remote ggt via `ssh -t` in the repo containing
+# -DefaultPath (remote home if missing).
+# WSL: python3 "$HOME/.config/herdr/herdr-git-graph.py" --default-path /opt/aiont-vibration-monitoring
 #   (needs plugin allient/git-graph-tui/integrations/herdr for its graph pane; its own
 #   git-graph-tui.open action leaves the new tab unfocused, so the helper focuses it)
 [[keys.command]]
 key = "prefix+t"
 type = "popup"
-command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-git-graph.ps1"'
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-git-graph.ps1" -DefaultPath /opt/aiont-vibration-monitoring'
 description = "open git graph"
 width = "50%"
 height = "25%"
