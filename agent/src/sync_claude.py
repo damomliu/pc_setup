@@ -6,7 +6,7 @@
   claude-statusline.py      -> ~/.claude/statusline.py
   CLAUDE.md                 -> ~/.claude/CLAUDE.md
   claude-pstack-models.md   -> ~/.claude/pstack-models.md
-忽略欄位：settings.json 頂層的 model、effortLevel、autoMode（modelSettings.*.effortLevel 仍受管）。
+忽略欄位：settings.json 頂層的 model、effortLevel、modelSettings、autoMode。
   比對時排除；推送保留各目標原值、缺值不補入（含首次建立）；Pull 保留 repo 原值、不新增。
 任何目標內容與 repo 不同時整批中止，不寫入；確認要覆蓋加 --force，要保留本機變更先用 --pull-win / --pull-wsl / --pull-mac 收回。
 --pull-wsl、--pull-mac 要求來源 settings.json 等於 repo 合併結果（忽略欄位除外），相同則略過 settings.json，其餘檔案收回。
@@ -30,8 +30,9 @@ FILE_MAP = {
 }
 SETTINGS = "claude-settings.json"
 OVERLAYS = {"wsl": "claude-settings.wsl.json", "macos": "claude-settings.macos.json"}
-# settings.json 的忽略欄位（僅頂層）；autoMode 是各機器自己的 auto mode classifier 設定
-IGNORE_KEYS = ("model", "effortLevel", "autoMode")
+# settings.json 的忽略欄位（僅頂層）：model、effortLevel、modelSettings 由 /model、/effort、/autocompact 寫入，
+# autoMode 是各機器自己的 auto mode classifier 設定
+IGNORE_KEYS = ("model", "effortLevel", "modelSettings", "autoMode")
 
 
 def _loose_in(x, items) -> bool:

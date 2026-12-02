@@ -239,7 +239,7 @@ class CliTests(EnvTestCase):
             s = rj(h / ".claude/settings.json")
             self.assertNotIn("model", s)
             self.assertNotIn("effortLevel", s)
-            self.assertEqual(s["modelSettings"]["m1"]["effortLevel"], "medium")
+            self.assertNotIn("modelSettings", s)
             cfg = rd(h / ".codex/config.toml")
             self.assertNotRegex(cfg, r"(?m)^model")
             self.assertIn('approval_policy = "on-request"', cfg)
@@ -381,18 +381,22 @@ class CliTests(EnvTestCase):
         self.assertIn('model_reasoning_effort = "medium"', t)
         self.assertIn('approval_policy = "never"', t)
 
-    def test_nested_effort_is_managed(self):
+    def test_nested_effort_is_ignored(self):
         e = self.pushed()
-        edit_json(e.win / ".claude/settings.json", lambda o: o["modelSettings"]["m1"].update(effortLevel="high"))
+        local = {"m1": {"effortLevel": "high"}, "m2": {"autoCompactWindow": "auto"}}
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(modelSettings=local))
         r = run(e, "sync_claude.py", ["--check-verbose"])
-        self.assertIn("differs", r.out)
-        self.assertIn('modelSettings.m1.effortLevel: "high" → "medium"', r.out)
-        self.assertNotEqual(run(e, "sync_claude.py").code, 0)
+        self.assertRegex(r.out, r"(?m)^same +.*win.*settings\.json", "只有 modelSettings 不同時視為 same")
+        self.assertNotIn("modelSettings", r.out)
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(theme="light"))
         self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
-        self.assertEqual(rj(e.win / ".claude/settings.json")["modelSettings"]["m1"]["effortLevel"], "medium")
-        edit_json(e.win / ".claude/settings.json", lambda o: o["modelSettings"]["m1"].update(effortLevel="high"))
+        win = rj(e.win / ".claude/settings.json")
+        self.assertEqual((win["modelSettings"], win["theme"]), (local, "dark"), "推送保留本機 modelSettings")
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(theme="light"))
         self.assertEqual(run(e, "sync_claude.py", ["--pull-win"]).code, 0)
-        self.assertEqual(rj(e.repo / "claude-settings.json")["modelSettings"]["m1"]["effortLevel"], "high")
+        repo = rj(e.repo / "claude-settings.json")
+        self.assertEqual((repo["modelSettings"], repo["theme"]), ({"m1": {"effortLevel": "medium"}}, "light"),
+                         "Pull 保留 repo 原值")
 
     def test_wsl_overlay_pull(self):
         e = self.pushed()
