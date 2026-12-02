@@ -10,7 +10,7 @@
 #     則 brew upgrade --cask claude-code，否則 claude update
 #   - codex update（npx / codex 可能來自 nvm，先 source ~/.nvm/nvm.sh）
 #   - claude plugin marketplace update
-#   - 對每個已安裝的 plugin 執行 claude plugin update <id> --scope user
+#   - 對每個已安裝的 plugin 執行 claude plugin update <id> --scope user (略過 @builtin)
 #     （plugin id 來自 claude plugin list --json，失敗時改讀 ~/.claude/plugins/installed_plugins.json；
 #       以 /usr/bin/python3 解析 JSON，避開 pyenv shim）
 #   - codex plugin marketplace upgrade
@@ -74,6 +74,7 @@ with open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")) as f:
 update_plugins() {
     local id rc=0
     for id in $(plugin_ids); do
+        case "$id" in *@builtin) continue ;; esac
         echo "   $id"
         claude plugin update "$id" --scope user || { echo "警告：plugin update 失敗：$id" >&2; rc=1; }
     done

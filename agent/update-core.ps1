@@ -11,7 +11,7 @@
       - claude update
       - codex update（WSL 的 codex 來自 nvm，先 source ~/.nvm/nvm.sh）
       - claude plugin marketplace update
-      - 對每個已安裝的 plugin 執行 claude plugin update <id> --scope user
+      - 對每個已安裝的 plugin 執行 claude plugin update <id> --scope user (略過 @builtin)
         （plugin id 來自 claude plugin list --json，失敗時改讀 ~/.claude/plugins/installed_plugins.json）
       - codex plugin marketplace upgrade
       - npx -y skills update -g -y
@@ -84,6 +84,7 @@ if (-not $SkipWin) {
     Invoke-Step 'Win: claude plugin marketplace update' { claude plugin marketplace update }
     Invoke-Step 'Win: claude plugin update' {
         foreach ($id in Get-PluginIds) {
+            if ($id -clike '*@builtin') { continue }
             Write-Host "   $id"
             claude plugin update $id --scope user
             if ($LASTEXITCODE) { Write-Warning "plugin update 失敗：$id"; $failures.Add("Win: plugin $id"); $global:LASTEXITCODE = 0 }
@@ -127,6 +128,7 @@ plugin_ids() {
 update_plugins() {
     local id rc=0
     for id in $(plugin_ids); do
+        case "$id" in *@builtin) continue ;; esac
         echo "   $id"
         claude plugin update "$id" --scope user || { echo "WARNING: plugin update failed: $id" >&2; rc=1; }
     done
