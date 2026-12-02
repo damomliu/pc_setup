@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import platform
@@ -71,6 +72,36 @@ def query_wsl_home(distro: str) -> str:
     return home
 
 
+_wsl_home_cache: dict | None = None  # share_wsl_query() 期間啟用：distro -> HOME 或 SyncError
+
+
+@contextlib.contextmanager
+def share_wsl_query():
+    """總入口用：Claude 與 Codex 共用同一次 WSL HOME 查詢結果（含失敗），避免查詢與逾時等待兩次。"""
+    global _wsl_home_cache
+    _wsl_home_cache = {}
+    try:
+        yield
+    finally:
+        _wsl_home_cache = None
+
+
+def resolve_wsl_home(distro: str) -> str:
+    if _wsl_home_cache is None:
+        return query_wsl_home(distro)
+    if distro not in _wsl_home_cache:
+        try:
+            _wsl_home_cache[distro] = query_wsl_home(distro)
+        except SyncError as e:
+            _wsl_home_cache[distro] = e
+            raise
+        return _wsl_home_cache[distro]
+    hit = _wsl_home_cache[distro]
+    if isinstance(hit, SyncError):
+        raise SyncError(f"{hit}（沿用先前的查詢結果，未重新查詢）")
+    return hit
+
+
 def wsl_unc_root(distro: str, wsl_home: str) -> Path:
     return Path("\\\\wsl.localhost\\" + distro + wsl_home.replace("/", "\\"))
 
@@ -120,8 +151,9 @@ def parse_args(argv, prog: str) -> argparse.Namespace:
 @dataclass
 class Target:
     name: str  # Windows / WSL / macOS
-    root: Path
+    root: Path | None
     kind: str  # windows / wsl / macos
+    error: str | None = None  # 唯讀檢查時，無法解析家目錄的原因（root 為 None）
 
 
 @dataclass
@@ -169,7 +201,16 @@ def build_context(argv, prog: str, preflight=None) -> Context:
     def wsl() -> Target:
         if a.test_wsl_root is not None:
             return Target("WSL", Path(a.test_wsl_root), "wsl")
-        return Target("WSL", wsl_unc_root(a.distro, query_wsl_home(a.distro)), "wsl")
+        return Target("WSL", wsl_unc_root(a.distro, resolve_wsl_home(a.distro)), "wsl")
+
+    def wsl_or_error() -> Target:
+        """唯讀檢查時 WSL 查詢失敗只標記該目標，其他目標照常檢查；推送仍直接中止。"""
+        try:
+            return wsl()
+        except SyncError as e:
+            if not is_readonly(a):
+                raise
+            return Target("WSL", None, "wsl", str(e))
 
     if a.pull_win:
         t = win()
@@ -177,8 +218,12 @@ def build_context(argv, prog: str, preflight=None) -> Context:
     if a.pull_wsl:
         t = wsl()
         return Context(a, [t], t)
-    targets = [win()] if a.win_only else [win(), wsl()]
+    targets = [win()] if a.win_only else [win(), wsl_or_error()]
     return Context(a, targets)
+
+
+def is_readonly(a) -> bool:
+    return bool(a.check or a.check_verbose)
 
 
 # ---------------------------------------------------------------------------
@@ -200,10 +245,6 @@ def write_bytes(path: Path, data: bytes, mkdir: bool = False) -> None:
         path.write_bytes(data)
     except OSError as e:
         raise SyncError(f"無法寫入：{path}（{e.strerror}）") from None
-
-
-def decode_text(data: bytes) -> str:
-    return data.decode("utf-8-sig", errors="replace")
 
 
 def read_json(path: Path) -> dict:
@@ -252,18 +293,6 @@ def to_json_bytes(obj) -> bytes:
     return (json.dumps(obj, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def _flatten(v, seg: list, out: dict) -> None:
-    if isinstance(v, dict) and v:
-        for k, x in v.items():
-            _flatten(x, seg + [str(k)], out)
-    elif isinstance(v, list) and v:
-        for i, x in enumerate(v):
-            _flatten(x, seg + [f"[{i}]"], out)
-    else:
-        text = "{}" if isinstance(v, dict) else "[]" if isinstance(v, list) else json.dumps(v, ensure_ascii=False)
-        out[".".join(seg)] = (seg, text)
-
-
 # ---------------------------------------------------------------------------
 # 差異輸出
 # ---------------------------------------------------------------------------
@@ -272,31 +301,75 @@ _SENSITIVE = re.compile(r"token|secret|password|auth|credential", re.I)
 _KEYLIKE = re.compile(r"^(key|api[_-]?key|access[_-]?key|private[_-]?key)$", re.I)
 
 
+MISSING = "(missing)"  # 該側沒有此項；真實字串值顯示時帶引號，不會與它相同
+_ABSENT = object()
+_BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
+
+
 def is_sensitive_path(segments) -> bool:
     """任一路徑段含 token / secret / password / auth / credential、為 key 類名稱，或位於 env 子樹。"""
     for s in segments:
+        s = str(s)
         if _SENSITIVE.search(s) or _KEYLIKE.match(s) or s.lower() == "env":
             return True
     return False
 
 
-def write_value_diff(segments, local: str, want: str) -> None:
-    if is_sensitive_path(segments):
-        local = want = "***"
-    print(f"  {'.'.join(segments).replace('.[', '[')}: {local} → {want}")
-
-
-def write_json_diff(local: dict, want: dict) -> None:
-    a: dict = {}
-    b: dict = {}
-    _flatten(local, [], a)
-    _flatten(want, [], b)
-    for k in list(b) + [k for k in a if k not in b]:
-        l = a[k][1] if k in a else "(missing)"
-        w = b[k][1] if k in b else "(missing)"
-        if l == w:
+def path_label(path) -> str:
+    """tuple 路徑轉顯示文字：int 為陣列索引；含 . [ 空白、控制字元等的 key 加引號並跳脫，避免路徑混淆。"""
+    out = ""
+    for seg in path:
+        if isinstance(seg, int):
+            out += f"[{seg}]"
             continue
-        write_value_diff((b[k] if k in b else a[k])[0], l, w)
+        key = seg if _BARE_KEY.fullmatch(seg) else json.dumps(seg, ensure_ascii=False)
+        out += f".{key}" if out else key
+    return out
+
+
+def write_value_diff(path, local: str, want: str) -> None:
+    """敏感路徑只遮蔽實際的值，保留 (missing)，才看得出是新增、移除或修改。"""
+    if is_sensitive_path(path):
+        local, want = (v if v == MISSING else "***" for v in (local, want))
+    print(f"  {path_label(path)}: {local} → {want}")
+
+
+_INLINE_MAX = 60
+
+
+def _has_sensitive_key(v) -> bool:
+    if isinstance(v, dict):
+        return any(is_sensitive_path([k]) or _has_sensitive_key(x) for k, x in v.items())
+    if isinstance(v, list):
+        return any(_has_sensitive_key(x) for x in v)
+    return False
+
+
+def _json_text(v) -> str:
+    """單側子樹：短且不含敏感 key 時顯示精簡 JSON，否則只顯示摘要，不展開內容。"""
+    if v is _ABSENT:
+        return MISSING
+    text = json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
+    if not isinstance(v, (dict, list)) or not v or (len(text) <= _INLINE_MAX and not _has_sensitive_key(v)):
+        return text
+    return f"{{{len(v)} 個欄位}}" if isinstance(v, dict) else f"[{len(v)} 個項目]"
+
+
+def json_changes(local, want, path=()) -> list:
+    """遞迴比較：兩側都是 object 或 array 才往下比，其餘（含只存在一側的子樹）列成一筆 (path, 本機, 預期)。"""
+    if isinstance(local, dict) and isinstance(want, dict):
+        out = []
+        for k in list(want) + [k for k in local if k not in want]:
+            out += json_changes(local.get(k, _ABSENT), want.get(k, _ABSENT), path + (str(k),))
+        return out
+    if isinstance(local, list) and isinstance(want, list):
+        out = []
+        for i in range(max(len(local), len(want))):
+            out += json_changes(local[i] if i < len(local) else _ABSENT, want[i] if i < len(want) else _ABSENT, path + (i,))
+        return out
+    if local is not _ABSENT and want is not _ABSENT and canonical(local) == canonical(want):
+        return []
+    return [(path, _json_text(local), _json_text(want))]
 
 
 def line_diff(a: list, b: list) -> list:
@@ -323,30 +396,122 @@ def line_diff(a: list, b: list) -> list:
     return out
 
 
-def write_text_diff(local: str, want: str) -> None:
-    lines = line_diff(re.split(r"\r?\n", local.rstrip("\r\n")), re.split(r"\r?\n", want.rstrip("\r\n")))
-    if not lines:
-        print("  （僅 BOM、換行字元或結尾空行不同）")
+_BOM = b"\xef\xbb\xbf"
+
+
+def _decode_strict(data: bytes):
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+
+def _eol_kind(text: str) -> str:
+    crlf = text.count("\r\n")
+    lf = text.count("\n") - crlf
+    if crlf and lf:
+        return "混用"
+    return "CRLF" if crlf else "LF" if lf else "無換行"
+
+
+def _trailing_newlines(text: str) -> int:
+    return text[len(text.rstrip("\r\n")):].count("\n")
+
+
+def format_changes(local: bytes, want: bytes, local_text: str, want_text: str) -> list:
+    """BOM、換行字元、結尾換行數，只列出兩側不同的項目。"""
+    out = []
+    bom = ("有" if local.startswith(_BOM) else "無", "有" if want.startswith(_BOM) else "無")
+    for label, (a, b) in (("BOM", bom), ("換行字元", (_eol_kind(local_text), _eol_kind(want_text))),
+                          ("結尾換行數", (_trailing_newlines(local_text), _trailing_newlines(want_text)))):
+        if a != b:
+            out.append(f"{label}: 本機 {a} → 預期 {b}")
+    return out
+
+
+def write_text_diff(local: bytes, want: bytes) -> None:
+    """逐行差異與格式差異；無效 UTF-8 直接指出是哪一側，不猜測內容。"""
+    local_text, want_text = _decode_strict(local), _decode_strict(want)
+    bad = [name for name, t in (("本機", local_text), ("預期", want_text)) if t is None]
+    if bad:
+        print(f"  {'、'.join(bad)}含無效 UTF-8，無法逐行比較")
         return
-    print("  - 本機 / + 預期")
-    for line in lines:
+    lines = line_diff(re.split(r"\r?\n", local_text.rstrip("\r\n")), re.split(r"\r?\n", want_text.rstrip("\r\n")))
+    if lines:
+        print("  - 本機 / + 預期")
+        for line in lines:
+            print(f"  {line}")
+    fmt = format_changes(local, want, local_text, want_text)
+    for line in fmt:
         print(f"  {line}")
+    if not lines and not fmt:
+        print("  （僅部分行的換行字元不同）")
 
 
 @dataclass
 class PlanItem:
-    target: Path
+    target: Path | str  # 目標無法解析時為名稱（例如 WSL）
     data: bytes
     kind: str  # json / text / toml
-    state: str  # missing / same / differs / update
-    local: object = None
+    state: str  # missing / same / differs / update / error
+    local: object = None  # json：受管的 dict；text：原始 bytes
     want: object = None
-    changes: list = field(default_factory=list)
+    changes: list = field(default_factory=list)  # toml：[(path, 本機, 預期)]
+    note: str = ""  # error 的原因，或唯讀檢查時預知的寫入問題
+
+
+def readonly_item(readonly: bool, target, kind: str, make) -> PlanItem:
+    """唯讀檢查時，單一項目的錯誤（含存取目標時的 OSError）轉為 error 項目，讓其他項目照常檢查；推送時原樣拋出。"""
+    try:
+        return make()
+    except SyncError as e:
+        if not readonly:
+            raise
+        return PlanItem(target, b"", kind, "error", note=str(e))
+    except OSError as e:
+        if not readonly:
+            raise
+        return PlanItem(target, b"", kind, "error", note=f"無法存取：{target}（{e.strerror or type(e).__name__}）")
+
+
+def target_error_items(targets) -> list:
+    return [PlanItem(t.name, b"", "", "error", note=t.error) for t in targets if t.error]
 
 
 def write_plan_overview(plan) -> None:
     for p in plan:
         print(f"{p.state:<8} {p.target}")
+
+
+def write_plan_details(plan) -> None:
+    for p in plan:
+        if p.state in ("same", "error"):
+            continue
+        print(f"== {p.state}: {p.target}")
+        if p.note:
+            print(f"  注意: {p.note}")
+        if p.state == "missing":
+            continue
+        if p.kind == "text":
+            write_text_diff(p.local, p.want)
+            continue
+        changes = json_changes(p.local, p.want) if p.kind == "json" else p.changes
+        if changes:
+            print(f"  本機 → 推送預期；{MISSING} 表示該側沒有此項")
+        for path, local, want in changes:
+            write_value_diff(path, local, want)
+
+
+def report_check(plan, verbose: bool) -> None:
+    """唯讀檢查的輸出；有 error 項目時列出原因並以非零結束（差異本身不算錯誤）。"""
+    write_plan_overview(plan)
+    if verbose:
+        write_plan_details(plan)
+    errors = [p for p in plan if p.state == "error"]
+    for p in errors:
+        print(f"錯誤: {p.note}", file=sys.stderr)
+    if errors:
+        raise SyncError(f"檢查未完成：{len(errors)} 個項目無法檢查")
 
 
 def report_plan_and_stop(plan, force: bool) -> None:

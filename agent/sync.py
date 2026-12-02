@@ -1,6 +1,8 @@
 """一次同步 Claude Code 與 Codex 設定（依序執行 sync_claude、sync_codex）。
 
-參數與兩支同步器相同；第一個失敗（例如目標內容不同又沒加 --force）即中止，不跑第二個。
+參數與兩支同步器相同；第一個失敗（例如目標內容不同又沒加 --force）即中止，不跑第二個
+（--check / --check-verbose 例外：Claude 有項目無法檢查時仍檢查 Codex，最後以非零結束）。
+Windows 執行時兩者共用同一次 WSL HOME 查詢結果。
 兩個工具之間沒有 transaction：Claude 成功後 Codex 失敗，不回復 Claude 的變更。
 共用邏輯在 sync_common.py。
 
@@ -29,10 +31,15 @@ site-packages（macOS 同樣用自己的 venv）；agent/.venv/ 已列入 .gitig
     --pull-win / --pull-wsl / --pull-mac
                       收回 repo；三者互斥（--pull-mac 僅 macOS），Claude 與 Codex 各自收回自己的指引，不再要求兩者一致。
     --check           唯讀，只列出每個目標的 missing / same / differs（Codex config 另有 update）。
+                      單一檔案或 WSL 無法讀取時標為 error 並繼續檢查其他項目；有 error 以 1 結束，
+                      只有差異仍以 0 結束。
     --check-verbose   唯讀，單獨使用即包含 --check，另列出設定路徑與「本機 → repo 預期」值
-                      （WSL、macOS 為合併後結果）及指引／pstack 文字的逐行 diff。忽略欄位不出現；
+                      （WSL、macOS 為合併後結果）及指引／pstack 文字的逐行 diff 與 BOM／換行字元差異。
+                      忽略欄位不出現；只存在一側的 object／array 只列一行摘要；(missing) 表示該側沒有此項；
                       env 子樹與路徑含 token / secret / password / auth / credential、
                       或為 key 類名稱（key、apiKey、api_key…）的值顯示 ***。
+                      Codex config 會預跑寫入前的結構防護（round-trip 一致、交錯宣告的 table），
+                      未通過時以「注意」列出；序列化後的語意驗證只在實際推送時執行，可能仍會拒絕。
     --test-win-home / --test-wsl-root
                       隱藏參數，供測試使用，必須成對指定，指定後不呼叫 WSL（Codex config.toml 使用 tomlkit）。
 
@@ -64,17 +71,19 @@ def main(argv=None, repo=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     try:
         # 依賴 preflight：參數與平台檢查後、開始 Claude 寫入前，先確認 Codex 所需依賴（不是跨工具 transaction）
-        c.validate_platform(c.parse_args(argv, "sync.py"))
+        args = c.parse_args(argv, "sync.py")
+        c.validate_platform(args)
         sync_codex.load_tomlkit()
     except c.SyncError as e:
         print(f"錯誤: {e}", file=sys.stderr)
         return 1
-    print("== Claude ==")
-    rc = sync_claude.main(argv, repo)
-    if rc:
-        return rc
-    print("== Codex ==")
-    return sync_codex.main(argv, repo)
+    with c.share_wsl_query():
+        print("== Claude ==")
+        rc = sync_claude.main(argv, repo)
+        if rc and not c.is_readonly(args):
+            return rc
+        print("== Codex ==")
+        return sync_codex.main(argv, repo) or rc
 
 
 if __name__ == "__main__":

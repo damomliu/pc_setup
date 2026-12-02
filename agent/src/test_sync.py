@@ -185,6 +185,10 @@ class SyntaxAndUnits(unittest.TestCase):
         for p in paths:
             compile(p.read_text(encoding="utf-8"), p.name, "exec")
 
+    def test_path_label_quotes_non_bare_keys(self):
+        self.assertEqual(c.path_label(("theme\n",)), '"theme\\n"', "結尾換行的 key 也要加引號")
+        self.assertEqual(c.path_label(("a.b", 0, "x-y")), '"a.b"[0].x-y')
+
     def test_canonical_json_distinguishes_types(self):
         self.assertNotEqual(c.canonical({"a": True}), c.canonical({"a": 1}))
         self.assertNotEqual(c.canonical({"a": 1}), c.canonical({"a": 1.0}))
@@ -551,10 +555,101 @@ class CliTests(EnvTestCase):
         w(e.wsl / ".claude/CLAUDE.md", "# rules\n\n\n")
         r = run(e, "sync_claude.py", ["--check-verbose"])
         self.assertEqual(len(re.findall(r"(?m)^differs +.*CLAUDE\.md", r.out)), 2)
-        self.assertEqual(r.out.count("（僅 BOM、換行字元或結尾空行不同）"), 2)
+        self.assertIn("換行字元: 本機 CRLF → 預期 LF", r.out)
+        self.assertIn("結尾換行數: 本機 3 → 預期 1", r.out)
+        self.assertNotRegex(r.out, r"(?m)^\s+[-+] ", "內容相同時不列逐行差異")
         self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
         for h in (e.win, e.wsl):
             self.assertEqual((h / ".claude/CLAUDE.md").read_bytes(), b"# rules\n")
+
+    def test_text_bom_and_invalid_utf8_are_reported(self):
+        e = self.pushed()
+        (e.win / ".claude/CLAUDE.md").write_bytes(b"\xef\xbb\xbf# rules\n")
+        (e.wsl / ".claude/CLAUDE.md").write_bytes(b"# rul\xff\n")
+        r = run(e, "sync_claude.py", ["--check-verbose"])
+        self.assertEqual(r.code, 0, r.out)
+        self.assertIn("BOM: 本機 有 → 預期 無", r.out)
+        self.assertIn("本機含無效 UTF-8，無法逐行比較", r.out)
+
+    def test_auto_mode_is_ignored_and_kept_on_force(self):
+        e = self.pushed()
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(autoMode={"environment": ["a", "b"]}, theme="light"))
+        r = run(e, "sync_claude.py", ["--check-verbose"])
+        self.assertNotIn("autoMode", r.out)
+        self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
+        win = rj(e.win / ".claude/settings.json")
+        self.assertEqual((win["autoMode"], win["theme"]), ({"environment": ["a", "b"]}, "dark"))
+
+    def test_json_diff_paths_summaries_and_masking(self):
+        e = self.pushed()
+        edit_json(e.repo / "claude-settings.json", lambda o: o.update(a={"b": 1}))
+
+        def tweak(o):
+            o.pop("myToken")
+            o.update({"a.b": 1, "big": list(range(25)), "newSecret": "LEAKNEW"})
+
+        edit_json(e.win / ".claude/settings.json", tweak)
+        r = run(e, "sync_claude.py", ["--check-verbose"])
+        self.assertEqual(r.code, 0, r.out)
+        self.assertIn("本機 → 推送預期；(missing) 表示該側沒有此項", r.out)
+        self.assertIn('"a.b": 1 → (missing)', r.out, "key 含點號時加引號，不與巢狀路徑碰撞")
+        self.assertIn('a: (missing) → {"b": 1}', r.out, "短的單側子樹直接顯示")
+        self.assertIn("big: [25 個項目] → (missing)", r.out)
+        self.assertNotIn("big[0]", r.out, "只存在一側的 array 不逐元素展開")
+        self.assertIn("myToken: (missing) → ***", r.out)
+        self.assertIn("newSecret: *** → (missing)", r.out)
+        self.assertNotIn("LEAK", r.out)
+
+    def test_check_continues_after_file_error(self):
+        e = self.pushed()
+        w(e.win / ".claude/settings.json", '{"env": {"X": "LEAKBAD"} oops')
+        before = snap(e.root)
+        r = run(e, "sync.py", ["--check-verbose"])
+        self.assertEqual(r.code, 1, r.out)
+        self.assertRegex(r.out, r"(?m)^error +.*win.*settings\.json")
+        self.assertRegex(r.out, r"(?m)^same +.*wsl.*settings\.json", "其他項目照常檢查")
+        self.assertIn("== Codex ==", r.out, "Claude 有錯誤時仍檢查 Codex")
+        self.assertRegex(r.out, r"(?m)^same +.*config\.toml")
+        self.assertIn("檢查未完成：1 個項目無法檢查", r.out)
+        self.assertNotIn("LEAK", r.out)
+        self.assertEqual(snap(e.root), before)
+        r = run(e, "sync.py")
+        self.assertNotEqual(r.code, 0)
+        self.assertNotIn("== Codex ==", r.out, "推送模式仍遇錯即中止")
+
+    def test_check_reports_os_error_per_item(self):
+        e = self.pushed()
+        denied = e.win / ".claude/settings.json"
+        real_exists = Path.exists
+
+        def fake_exists(self, *a, **k):
+            if self == denied:
+                raise PermissionError(13, "Permission denied")
+            return real_exists(self, *a, **k)
+
+        with mock.patch.object(Path, "exists", fake_exists):
+            r = inproc(e, sync, ["--check-verbose", "--win-only"], "windows", local=e.win)
+        self.assertEqual(r.code, 1, r.out)
+        self.assertRegex(r.out, r"(?m)^error +.*settings\.json")
+        self.assertIn("無法存取", r.out)
+        self.assertRegex(r.out, r"(?m)^same +.*keybindings\.json")
+        self.assertIn("== Codex ==", r.out)
+
+    def test_codex_push_reads_agents_once(self):
+        e = self.env()
+        real_read = c.read_bytes
+        reads = []
+
+        def counting(path):
+            if Path(path) == e.repo / "AGENTS.md":
+                reads.append(path)
+            return real_read(path)
+
+        with mock.patch.object(c, "read_bytes", counting):
+            r = inproc(e, sync_codex, ["--test-win-home", str(e.win), "--test-wsl-root", str(e.wsl)], "windows")
+        self.assertEqual(r.code, 0, r.out)
+        self.assertEqual(len(reads), 1, "兩個目標共用同一次讀取")
+        self.assertEqual(rd(e.win / ".codex/AGENTS.md"), rd(e.wsl / ".codex/AGENTS.md"))
 
     def test_utf8_bom_target_is_accepted_for_json_and_toml(self):
         e = self.pushed()
@@ -803,6 +898,26 @@ class PlatformTests(EnvTestCase):
         self.assertTrue(e.wsl_called())
         self.assertIn("WSL", r.out)
         self.assertEqual(list(e.win.iterdir()), [])
+
+    def test_failing_wsl_check_still_reports_windows(self):
+        e = self.env()  # 假 wsl 結束碼 1
+        path = str(e.bin) + os.pathsep + os.environ.get("PATH", "")
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            for module in (sync_claude, sync_codex):
+                r = inproc(e, module, ["--check"], "windows", local=e.win)
+                self.assertEqual(r.code, 1, r.out)
+                self.assertRegex(r.out, r"(?m)^error +WSL$")
+                self.assertRegex(r.out, r"(?m)^missing +.*settings\.json|^missing +.*config\.toml")
+        self.assertEqual(list(e.win.iterdir()), [], "檢查不建立檔案")
+
+    def test_entry_queries_wsl_once(self):
+        e = self.env()
+        with mock.patch.object(c, "query_wsl_home", side_effect=c.SyncError("讀不到 WSL (X) 的 HOME")) as q:
+            r = inproc(e, sync, ["--check"], "windows", local=e.win)
+        self.assertEqual(q.call_count, 1, "Claude 與 Codex 共用同一次查詢")
+        self.assertEqual(r.code, 1, r.out)
+        self.assertIn("沿用先前的查詢結果", r.out)
+        self.assertIsNone(c._wsl_home_cache, "離開總入口後不再快取")
 
 
 # ---------------------------------------------------------------------------
@@ -1110,6 +1225,7 @@ class TomlTests(EnvTestCase):
                     self.assertEqual(snap(e.win), before)
                     continue
                 self.assertIn("a.x: 1 → 2", self.codex(e, ["--check-verbose"]).out) if "x = 2" in repo else None
+                self.assertIn("注意: 推送時會被拒絕", self.codex(e, ["--check-verbose"]).out)
                 # 推送／Force 在寫入前拒絕，所有目標 bytes／mtime 不變
                 for args in ([], ["--force"]):
                     r = self.codex(e, args)

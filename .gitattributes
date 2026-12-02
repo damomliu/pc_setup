@@ -2,5 +2,7 @@
 wezterm/src/herdr-rec.sh text eol=lf
 wezterm/src/herdr-play.py text eol=lf
 wezterm/src/herdr-usage.py text eol=lf
+# agent/sync.py 以 bytes 比對與推送, checkout 時維持 LF, 避免 autocrlf 造成 differs
+agent/config/** text eol=lf
 # vendor 檔維持原始位元組, 方便比對 sha256
 wezterm/src/herdr-player/vendor/* -text

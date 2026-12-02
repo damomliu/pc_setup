@@ -274,9 +274,10 @@ def merge_config(repo_path, target, readonly=False) -> PlanItem:
     leaves = [(p, sem_get(repo_sem, p)[1]) for p, _ in managed_leaves(repo_doc)]
     if not target.exists():
         # 由 repo document 的副本排除頂層忽略欄位後建立；新目標一律 LF
-        changes = [(p, "(missing)", fmt_value(v, p)) for p, v in leaves]
+        changes = [(p, c.MISSING, fmt_value(v, p)) for p, v in leaves]
         if readonly:
-            return PlanItem(target, b"", "toml", "missing", changes=changes)
+            return PlanItem(target, b"", "toml", "missing", changes=changes,
+                            note=write_blocker(lambda: guard_editable(repo_text, repo_doc, repo_path)))
         guard_editable(repo_text, repo_doc, repo_path)
         _, doc, _ = parse_toml(repo_text.encode("utf-8"), repo_path)
         for k in IGNORE_KEYS:
@@ -303,12 +304,18 @@ def merge_config(repo_path, target, readonly=False) -> PlanItem:
         else:
             if state == "same":
                 state = "update"
-            changes.append((path, "(missing)", fmt_value(want, path)))
+            changes.append((path, c.MISSING, fmt_value(want, path)))
             edits.append((path, repo_item(repo_doc, path)))
         set_native(expected, path, want)
-    if not edits or readonly:
-        # same 與唯讀檢查只比較與列差異；排版／交錯結構的防護留到實際要寫入的計畫
+    if not edits:
         return PlanItem(target, raw, "toml", state, changes=changes)
+    if readonly:
+        # 唯讀檢查不中止：預先跑寫入前的防護，失敗原因記在 note，比較結果照常列出
+        def blocker():
+            guard_editable(text, doc, target)
+            for _, item in edits:
+                clone_value(item)
+        return PlanItem(target, raw, "toml", state, changes=changes, note=write_blocker(blocker))
     guard_editable(text, doc, target)
     for path, item in edits:
         value = clone_value(item)
@@ -326,11 +333,20 @@ def repo_item(doc, path):
     return lookup(doc, path)[1]
 
 
+def write_blocker(check) -> str:
+    """執行寫入前的防護；回傳推送時會被拒絕的原因，沒有則為空字串。"""
+    try:
+        check()
+    except SyncError as e:
+        return f"推送時會被拒絕：{e}"
+    return ""
+
+
 def text_item(target, data: bytes) -> PlanItem:
     if not target.exists():
-        return PlanItem(target, data, "text", "missing", "", c.decode_text(data))
+        return PlanItem(target, data, "text", "missing", b"", data)
     raw = c.read_bytes(target)
-    return PlanItem(target, data, "text", "same" if raw == data else "differs", c.decode_text(raw), c.decode_text(data))
+    return PlanItem(target, data, "text", "same" if raw == data else "differs", raw, data)
 
 
 def pull_config(src, cfg_from, cfg_to) -> bytes:
@@ -372,27 +388,26 @@ def sync(argv, repo, prog="sync_codex.py") -> None:
     ctx = c.build_context(argv, prog, preflight=load_tomlkit)
     if ctx.pull:
         return pull(ctx, repo)
-    agents = c.read_bytes(repo / "AGENTS.md")
-    readonly = ctx.args.check or ctx.args.check_verbose
-    plan = []
+    readonly = c.is_readonly(ctx.args)
+    # 所有目標共用同一次讀取，避免來源在兩次讀取之間被修改而推送不同版本；讀取失敗不快取，該目標標為 error
+    agents_cache = []
+
+    def agents() -> bytes:
+        if not agents_cache:
+            agents_cache.append(c.read_bytes(repo / "AGENTS.md"))
+        return agents_cache[0]
+
+    plan = c.target_error_items(ctx.targets)
     for t in ctx.targets:
-        plan.append(text_item(t.root / FILE_MAP["AGENTS.md"], agents))
-        plan.append(merge_config(repo / CONFIG, t.root / FILE_MAP[CONFIG], readonly))
-    if ctx.args.check or ctx.args.check_verbose:
-        c.write_plan_overview(plan)
-        if ctx.args.check_verbose:
-            for p in plan:
-                if p.state == "same":
-                    continue
-                print(f"== {p.state}: {p.target}")
-                if p.state == "missing":
-                    continue
-                if p.kind == "text":
-                    c.write_text_diff(p.local, p.want)
-                    continue
-                for path, local, want in p.changes:
-                    c.write_value_diff(list(path), local, want)
-        return
+        if t.error:
+            continue
+        agents_to, cfg_to = t.root / FILE_MAP["AGENTS.md"], t.root / FILE_MAP[CONFIG]
+        plan.append(c.readonly_item(readonly, agents_to, "text",
+                                    lambda to=agents_to: text_item(to, agents())))
+        plan.append(c.readonly_item(readonly, cfg_to, "toml",
+                                    lambda to=cfg_to: merge_config(repo / CONFIG, to, readonly)))
+    if readonly:
+        return c.report_check(plan, ctx.args.check_verbose)
     c.report_plan_and_stop(plan, ctx.args.force)
     c.apply_plan(plan)
 

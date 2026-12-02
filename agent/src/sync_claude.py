@@ -6,7 +6,7 @@
   claude-statusline.py      -> ~/.claude/statusline.py
   CLAUDE.md                 -> ~/.claude/CLAUDE.md
   claude-pstack-models.md   -> ~/.claude/pstack-models.md
-忽略欄位：settings.json 頂層的 model、effortLevel（modelSettings.*.effortLevel 仍受管）。
+忽略欄位：settings.json 頂層的 model、effortLevel、autoMode（modelSettings.*.effortLevel 仍受管）。
   比對時排除；推送保留各目標原值、缺值不補入（含首次建立）；Pull 保留 repo 原值、不新增。
 任何目標內容與 repo 不同時整批中止，不寫入；確認要覆蓋加 --force，要保留本機變更先用 --pull-win / --pull-wsl / --pull-mac 收回。
 --pull-wsl、--pull-mac 要求來源 settings.json 等於 repo 合併結果（忽略欄位除外），相同則略過 settings.json，其餘檔案收回。
@@ -30,8 +30,8 @@ FILE_MAP = {
 }
 SETTINGS = "claude-settings.json"
 OVERLAYS = {"wsl": "claude-settings.wsl.json", "macos": "claude-settings.macos.json"}
-# settings.json 的忽略欄位（僅頂層）
-IGNORE_KEYS = ("model", "effortLevel")
+# settings.json 的忽略欄位（僅頂層）；autoMode 是各機器自己的 auto mode classifier 設定
+IGNORE_KEYS = ("model", "effortLevel", "autoMode")
 
 
 def _loose_in(x, items) -> bool:
@@ -78,11 +78,11 @@ def new_plan_item(repo, src: str, target_info) -> PlanItem:
         return PlanItem(target, data, "json", state, c.select_managed(local, ignore), c.select_managed(base, ignore))
     data = c.read_bytes(src_path)
     if not exists:
-        state, local = "missing", ""
+        state, local = "missing", b""
     else:
-        raw = c.read_bytes(target)
-        state, local = ("same" if raw == data else "differs"), c.decode_text(raw)
-    return PlanItem(target, data, "text", state, local, c.decode_text(data))
+        local = c.read_bytes(target)
+        state = "same" if local == data else "differs"
+    return PlanItem(target, data, "text", state, local, data)
 
 
 def pull(ctx, repo) -> None:
@@ -120,21 +120,13 @@ def sync(argv, repo, prog="sync_claude.py") -> None:
     ctx = c.build_context(argv, prog)
     if ctx.pull:
         return pull(ctx, repo)
-    plan = [new_plan_item(repo, name, t) for name in FILE_MAP for t in ctx.targets]
-    if ctx.args.check or ctx.args.check_verbose:
-        c.write_plan_overview(plan)
-        if ctx.args.check_verbose:
-            for p in plan:
-                if p.state == "same":
-                    continue
-                print(f"== {p.state}: {p.target}")
-                if p.state == "missing":
-                    continue
-                if p.kind == "json":
-                    c.write_json_diff(p.local, p.want)
-                else:
-                    c.write_text_diff(p.local, p.want)
-        return
+    readonly = c.is_readonly(ctx.args)
+    plan = c.target_error_items(ctx.targets)
+    plan += [c.readonly_item(readonly, t.root / FILE_MAP[name], "json" if name.endswith(".json") else "text",
+                             lambda name=name, t=t: new_plan_item(repo, name, t))
+             for name in FILE_MAP for t in ctx.targets if not t.error]
+    if readonly:
+        return c.report_check(plan, ctx.args.check_verbose)
     c.report_plan_and_stop(plan, ctx.args.force)
     c.apply_plan(plan)
 
