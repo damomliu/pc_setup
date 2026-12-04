@@ -5,6 +5,7 @@ set -euo pipefail
 
 bin="$HOME/.local/bin"
 dir="$HOME/recordings/herdr"
+recorder="$HOME/.config/herdr/herdr_recording.py"
 
 pause_exit() {
   printf '\n%s\n' "$1" >&2
@@ -16,6 +17,7 @@ pause_exit() {
 for exe in asciinema herdr; do
   [ -x "$bin/$exe" ] || pause_exit "找不到 $bin/$exe"
 done
+[ -r "$recorder" ] || pause_exit "找不到 $recorder, 請見 recordings.md."
 
 valid_name() {
   local name=$1
@@ -153,7 +155,10 @@ capture_file=$file
 if [[ -n $stage ]]; then
   capture_file="$stage/new.cast"
 fi
-if ! "$bin/asciinema" rec --quiet --title "${name:-herdr}" --command "$bin/herdr" "$capture_file"; then
+# asciinema 持有錄影鎖 fd 8, 啟動 Herdr 前關閉. 檔名鎖 fd 9 只留給這支 script.
+herdr_command="exec /bin/sh -c 'exec 8>&-; exec \"\$PC_SETUP_HERDR_REC_BIN\"'"
+if ! PC_SETUP_HERDR_REC_BIN="$bin/herdr" python3 "$recorder" "$bin/asciinema" rec --quiet \
+  --title "${name:-herdr}" --command "$herdr_command" "$capture_file" 9>&-; then
   fail_recording "無法錄影: $file"
 fi
 

@@ -21,6 +21,7 @@ import unicodedata
 from contextlib import contextmanager
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from herdr_recording import allow_tab_focus, show_recording_notice  # noqa: E402
 from herdr_ssh_remote import remote_probe, remote_run_command, ssh_host  # noqa: E402
 
 POPUP_TITLE = "開啟 Yazi"
@@ -72,12 +73,18 @@ def fit(text, width):
 
 
 def new_pane(cli, pane):
-    """在右側 split 或新 tab 開新 pane, 回傳 pane ID."""
+    """在右側 split 或新 tab 開 pane, 回傳 pane ID 與是否在背景開啟."""
     home = os.path.expanduser("~")
     if OPEN_IN_TAB:
         workspace = os.environ.get("HERDR_ACTIVE_WORKSPACE_ID")
-        return cli("tab", "create", "--cwd", home, "--focus", *(["--workspace", workspace] if workspace else []))["root_pane"]["pane_id"]
-    return cli("pane", "split", "--pane", pane, "--direction", "right", "--cwd", home, "--focus")["pane"]["pane_id"]
+        args = ["tab", "create", "--cwd", home]
+        if workspace:
+            args += ["--workspace", workspace]
+        with allow_tab_focus() as focus:
+            created = cli(*args, "--focus" if focus else "--no-focus")["root_pane"]
+        return created["pane_id"], not focus
+    created = cli("pane", "split", "--pane", pane, "--direction", "right", "--cwd", home, "--focus")["pane"]
+    return created["pane_id"], False
 
 
 def pane_run(pane, command):
@@ -93,13 +100,17 @@ def open_browser(cli, pane, default_path):
     if not host:
         cwd = next((p.get("cwd") for p in cli("pane", "list")["panes"] if p["pane_id"] == pane), None)
         # 不用 --cwd: 先在 home 開 pane 再 cd, 正常退出後關閉該 pane
-        pane_run(new_pane(cli, pane), "cd -- " + shlex.quote(cwd or os.path.expanduser("~")) + " && yazi && exit")
-        return
-    print(clear_popup() + f"host: {host}\r\n檢查遠端 ...", flush=True)
-    probe = remote_probe(host, "yazi", default_path)
-    if not probe["tool"]:
-        raise RuntimeError(f"遠端 {host} 找不到 yazi")
-    pane_run(new_pane(cli, pane), remote_run_command(host, probe["dir"], probe["tool"]))
+        command = "cd -- " + shlex.quote(cwd or os.path.expanduser("~")) + " && yazi && exit"
+    else:
+        print(clear_popup() + f"host: {host}\r\n檢查遠端 ...", flush=True)
+        probe = remote_probe(host, "yazi", default_path)
+        if not probe["tool"]:
+            raise RuntimeError(f"遠端 {host} 找不到 yazi")
+        command = remote_run_command(host, probe["dir"], probe["tool"])
+    destination, background = new_pane(cli, pane)
+    pane_run(destination, command)
+    if background:
+        show_recording_notice()
 
 
 def main():

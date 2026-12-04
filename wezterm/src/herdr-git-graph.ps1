@@ -12,6 +12,7 @@ $pane = $env:HERDR_ACTIVE_PANE_ID
 $esc = [char]27
 $savedControlC = [Console]::TreatControlCAsInput
 . (Join-Path $PSScriptRoot 'herdr-ssh-remote.ps1')
+. (Join-Path $PSScriptRoot 'herdr-recording-focus.ps1')
 
 function Invoke-Herdr {
     param([string[]]$Arguments)
@@ -31,9 +32,9 @@ function Resolve-Tool {
 }
 function New-GitGraphTab {
     param([string]$Cwd)
-    $arguments = @('tab', 'create', '--cwd', $Cwd, '--label', 'Git Graph', '--focus')
+    $arguments = @('tab', 'create', '--cwd', $Cwd, '--label', 'Git Graph')
     if ($env:HERDR_ACTIVE_WORKSPACE_ID) { $arguments += @('--workspace', $env:HERDR_ACTIVE_WORKSPACE_ID) }
-    return (Invoke-Herdr $arguments).root_pane.pane_id
+    return (Invoke-HerdrTabCreate $arguments)
 }
 function Invoke-PaneRun {
     param([string]$PaneId, [string]$Command)
@@ -46,7 +47,9 @@ function Open-RemoteGitGraph {
     $probe = Invoke-RemoteProbe -HostName $HostName -Tool 'ggt' -DefaultPath $DefaultPath -GitRoot
     if (!$probe.Tool) { throw "遠端 $HostName 找不到 ggt" }
     if (!$probe.Root) { throw "遠端 $($probe.Dir) 不在 git repo 內" }
-    Invoke-PaneRun (New-GitGraphTab $HOME) (Get-RemoteRunCommand $HostName $probe.Root $probe.Tool -PressKeyOnFailure)
+    $newPane = New-GitGraphTab $HOME
+    Invoke-PaneRun $newPane.PaneId (Get-RemoteRunCommand $HostName $probe.Root $probe.Tool -PressKeyOnFailure)
+    if ($newPane.Recording) { Show-HerdrRecordingNotice }
 }
 function Open-GitGraph {
     $hostName = Get-SshHost $pane
@@ -66,7 +69,8 @@ function Open-GitGraph {
     # $ok 預設 false 並以 try/catch 包住: 找不到或無法啟動 ggt 時 $LASTEXITCODE 可能殘留 0, 不能只看它
     # 正常離開 (q) 才關閉 tab; 失敗時保留訊息等待按鍵
     $command = '$env:PATH = ' + (& $quote ((Split-Path $git) + ';')) + ' + $env:PATH; $ok = $false; try { & ' + (& $quote $ggt) + '; $ok = ($? -and $LASTEXITCODE -eq 0) } catch { Write-Host $_ -ForegroundColor Red }; if ($ok) { exit }; Write-Host (''ggt failed (exit '' + $LASTEXITCODE + ''). Press any key to close.''); [void][Console]::ReadKey($true); exit'
-    Invoke-PaneRun $newPane $command
+    Invoke-PaneRun $newPane.PaneId $command
+    if ($newPane.Recording) { Show-HerdrRecordingNotice }
 }
 try {
     [Console]::TreatControlCAsInput = $true

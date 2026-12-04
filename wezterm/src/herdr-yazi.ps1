@@ -15,6 +15,7 @@ $popupTitle = '開啟 Yazi'
 $esc = [char]27
 $savedControlC = [Console]::TreatControlCAsInput
 . (Join-Path $PSScriptRoot 'herdr-ssh-remote.ps1')
+. (Join-Path $PSScriptRoot 'herdr-recording-focus.ps1')
 
 function Get-PopupHeader {
     return $esc + '[H' + $esc + '[2J' + $esc + '[1;96m' + (Fit-Line $popupTitle ([Math]::Max(1, [Console]::WindowWidth - 1))) + $esc + '[0m' + "`r`n`r`n"
@@ -46,14 +47,15 @@ function Fit-Line {
 }
 function Get-Width { return [Math]::Max(1, [Console]::WindowWidth - 1) }
 function Clear-Popup { [Console]::Write((Get-PopupHeader)) }
-# 在右側 split 或新 tab 開新 pane, 回傳 pane ID
+# 在右側 split 或新 tab 開 pane, 回傳 pane ID 與錄影狀態
 function New-YaziPane {
     if ($Target -eq 'tab') {
-        $arguments = @('tab', 'create', '--cwd', $HOME, '--focus')
+        $arguments = @('tab', 'create', '--cwd', $HOME)
         if ($env:HERDR_ACTIVE_WORKSPACE_ID) { $arguments += @('--workspace', $env:HERDR_ACTIVE_WORKSPACE_ID) }
-        return (Invoke-Herdr $arguments).root_pane.pane_id
+        return (Invoke-HerdrTabCreate $arguments)
     }
-    return (Invoke-Herdr @('pane', 'split', '--pane', $pane, '--direction', 'right', '--cwd', $HOME, '--focus')).pane.pane_id
+    $created = Invoke-Herdr @('pane', 'split', '--pane', $pane, '--direction', 'right', '--cwd', $HOME, '--focus')
+    return @{ PaneId = $created.pane.pane_id; Recording = $false }
 }
 function Invoke-PaneRun {
     param([string]$PaneId, [string]$Command)
@@ -75,7 +77,8 @@ function Open-Yazi {
     # Yazi 在 Windows 需要 file.exe 判斷 MIME; herdr server 的環境可能沒有 YAZI_FILE_ONE, 改用 Git for Windows 內附的 file.exe
     $file = Join-Path $env:ProgramFiles 'Git\usr\bin\file.exe'
     if (!$env:YAZI_FILE_ONE -and (Test-Path $file)) { $command = '$env:YAZI_FILE_ONE = ' + (& $quote $file) + '; ' + $command }
-    Invoke-PaneRun $newPane $command
+    Invoke-PaneRun $newPane.PaneId $command
+    if ($newPane.Recording) { Show-HerdrRecordingNotice }
 }
 function Open-Browser {
     $hostName = Get-SshHost $pane
@@ -89,7 +92,9 @@ function Open-Browser {
     [Console]::Write("host: $hostName`r`n檢查遠端 ...`r`n")
     $probe = Invoke-RemoteProbe -HostName $hostName -Tool 'yazi' -DefaultPath $DefaultPath
     if (!$probe.Tool) { throw "遠端 $hostName 找不到 yazi" }
-    Invoke-PaneRun (New-YaziPane) (Get-RemoteRunCommand $hostName $probe.Dir $probe.Tool)
+    $newPane = New-YaziPane
+    Invoke-PaneRun $newPane.PaneId (Get-RemoteRunCommand $hostName $probe.Dir $probe.Tool)
+    if ($newPane.Recording) { Show-HerdrRecordingNotice }
 }
 try {
     [Console]::TreatControlCAsInput = $true

@@ -143,6 +143,10 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 
 ### Git Graph
 
+`Prefix, T` 與 `Prefix, Shift+Y` 的 popup 尺寸為 40 欄、7 行 (含外框).
+
+Git Graph 與 [Yazi 新 tab](#yazi) 平時會自動切到新 tab. WSL Local 或 WIN 在錄影期間會背景開啟, 並在觸發的 Herdr tab 顯示提示. 等兩秒或按任意鍵關閉提示後, 用主畫面的 tab 切換鍵前往新 tab. Windows 將 [herdr-recording-focus.ps1](src/herdr-recording-focus.ps1) 放到兩個 popup helper 所在的 `%APPDATA%\herdr\` (UTF-8 with BOM). WSL 將 [herdr_recording.py](src/herdr_recording.py) 放到 `~/.config/herdr/`. 共用鎖的設定見 [錄影安裝](recordings.md#安裝-wsl).
+
 `Prefix, T` 以 [git-graph-tui](https://github.com/allient/git-graph-tui) (`ggt`, VS Code Git Graph 風格) 在新 tab 開啟 focused pane 所在 repo 的 commit graph, 並 focus 該 tab, 按 `q` 離開並關閉 tab. 右鍵開啟 ggt 的 context menu (checkout/merge/rebase/cherry-pick 等); ggt 在 herdr 內會自動把右鍵交給自己, 若仍跳出 herdr 選單, 可改按 `m`. Toolbar 以 `icons = "nerd"` 顯示 Nerd Font 圖示 (WezTerm 字型已是 Nerd Font, 不需另裝; `auto` 在 WSL/herdr 內不一定偵測得到); 若顯示成空白方框, 表示終端機字型不是 Nerd Font, 改為 `icons = "unicode"`.
 
 - WSL 使用 [herdr-git-graph.py](src/herdr-git-graph.py) popup, 以 focused pane 的 repo root 開官方 plugin `allient/git-graph-tui/integrations/herdr` 的 `graph` pane, 再 `tab focus`. 不直接綁 plugin action `git-graph-tui.open`, 因為從 TUI 觸發時新 tab 會留在背景. 不在 repo 時顯示錯誤.

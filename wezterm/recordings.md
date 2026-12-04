@@ -18,7 +18,9 @@
 **已知限制** (Herdr 0.9.5 實測)
 
 - zoom 是 tab 共用狀態: 任一 client 或 CLI 在被錄的 tab 執行 zoom, 錄影畫面也會只剩被 zoom 的 pane.
-- CLI `herdr tab focus` / `--focus` 會帶走所有 client, 錄影 client 會跳到別的 tab; 鍵盤切換只影響自己的 client.
+- CLI `herdr tab focus` / `--focus` 可能切走錄影 client; Herdr 內建的 tab 切換鍵只影響自己的 client.
+- WSL Local 和 WIN 的 `Ctrl+B, Shift+Y` (Yazi 新 tab) 和 `Ctrl+B, T` (Git Graph) 在錄影期間會背景開啟. 觸發的 Herdr tab 會顯示「錄影中、請手動跳頁」, 兩秒後或按任意鍵關閉. 錄影 client 看著同一個 Herdr tab 時也會錄到提示.
+- 提示關閉後, 用主畫面的 tab 切換鍵 (例如 `Ctrl+B, 1`~`9`) 可切到新 tab. 最後一段錄影結束後, 快捷鍵恢復自動切換.
 - 兩個 client 看同一個 tab 時, pane 大小跟著最後操作的 client; 錄影 tab 開在同一個 WezTerm 視窗, 大小一致就不會裁切.
 - 不支援自動跟隨 workspace 新增的 tab.
 
@@ -74,16 +76,30 @@
 | asciinema 3.2.1 | [GitHub release](https://github.com/asciinema/asciinema/releases/tag/v3.2.1) `asciinema-x86_64-unknown-linux-gnu` | `~/.local/bin/asciinema` |
 | agg 1.9.0 | [GitHub release](https://github.com/asciinema/agg/releases/tag/v1.9.0) `agg-x86_64-unknown-linux-gnu` | `~/.local/bin/agg` |
 | 錄影 helper | [herdr-rec.sh](src/herdr-rec.sh) (LF) | `~/.local/bin/herdr-rec` |
+| 錄影鎖 helper | [herdr_recording.py](src/herdr_recording.py) | `~/.config/herdr/herdr_recording.py` |
 | 播放 server | [herdr-play.py](src/herdr-play.py) (LF, Python 3 標準函式庫) | `~/.local/bin/herdr-play` |
 | 播放頁 | [herdr-player/](src/herdr-player/) | `~/.local/share/herdr-player/` |
 | asciinema-player 3.18.0 (Apache-2.0) | [npm](https://www.npmjs.com/package/asciinema-player/v/3.18.0) tarball 的 `dist/bundle/asciinema-player.min.js`, `asciinema-player.css` | `herdr-player/vendor/` |
 
 asciinema 與 agg 下載後比對 release 頁面的 sha256 digest, 再以 `install -m 755` 放到 `~/.local/bin`. agg 的中文字型使用 Ubuntu 套件 `fonts-noto-cjk` 的 Noto Sans Mono CJK TC.
 
+先停止錄影, 再由執行 Windows Herdr 的帳號在 PowerShell 準備共用鎖檔. 此檔案可以保持空白, 日常使用請保留同一個檔案.
+
+```powershell
+$recordingLock = Join-Path $env:LOCALAPPDATA 'herdr\recording-active.lock'
+New-Item -ItemType Directory -Force -Path (Split-Path $recordingLock) | Out-Null
+[IO.File]::Open($recordingLock, 'OpenOrCreate', 'Write', 'ReadWrite').Dispose()
+wsl.exe --distribution Ubuntu-24.04 --exec wslpath -a ($recordingLock -replace '\\', '/')
+```
+
+把最後一行輸出的 WSL 絕對路徑存為 `~/.config/herdr/recording-lock-path` 的唯一一行, 例如 `/mnt/c/Users/user/AppData/Local/herdr/recording-active.lock`. 兩邊的 Yazi 和 Git Graph helper 也需一起更新, 見 [Herdr 設定](herdr.md#git-graph).
+
 錄影 helper、播放 server 與播放頁從 repo 安裝 (更新 repo 後重跑):
 
 ```bash
 src=/mnt/c/Users/user/Documents/pc_setup/wezterm/src
+mkdir -p ~/.config/herdr
+install -m 644 "$src/herdr_recording.py" ~/.config/herdr/herdr_recording.py
 install -m 755 "$src/herdr-rec.sh" ~/.local/bin/herdr-rec
 install -m 755 "$src/herdr-play.py" ~/.local/bin/herdr-play
 mkdir -p ~/.local/share/herdr-player && cp -r "$src/herdr-player/." ~/.local/share/herdr-player/

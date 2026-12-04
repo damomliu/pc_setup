@@ -17,6 +17,7 @@ import termios
 import tty
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from herdr_recording import allow_tab_focus, show_recording_notice  # noqa: E402
 from herdr_ssh_remote import remote_probe, remote_run_command, ssh_host  # noqa: E402
 
 TITLE = "Git Graph"
@@ -50,13 +51,18 @@ def open_remote(host, default_path):
     if not probe["root"]:
         raise RuntimeError(f"遠端 {probe['dir']} 不在 git repo 內")
     workspace = os.environ.get("HERDR_ACTIVE_WORKSPACE_ID")
-    pane = cli("tab", "create", "--cwd", os.path.expanduser("~"), "--label", TITLE, "--focus",
-               *(["--workspace", workspace] if workspace else []))["root_pane"]["pane_id"]
+    args = ["tab", "create", "--cwd", os.path.expanduser("~"), "--label", TITLE]
+    if workspace:
+        args += ["--workspace", workspace]
+    with allow_tab_focus() as focus:
+        pane = cli(*args, "--focus" if focus else "--no-focus")["root_pane"]["pane_id"]
     # pane run 的輸出不是 JSON, 只看 exit code
     result = subprocess.run([os.environ["HERDR_BIN_PATH"], "pane", "run", pane, remote_run_command(host, probe["root"], probe["tool"])],
                             capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or result.stdout.strip())
+    if not focus:
+        show_recording_notice()
 
 
 def main():
@@ -71,11 +77,15 @@ def main():
         open_remote(host, options.default_path)
         return
     args = ["plugin", "pane", "open", "--plugin", "git-graph-tui", "--entrypoint", "graph",
-            "--focus", "--env", f"TGG_TARGET_DIR={repo_root(pane)}"]
+            "--no-focus", "--env", f"TGG_TARGET_DIR={repo_root(pane)}"]
     if os.environ.get("HERDR_ACTIVE_WORKSPACE_ID"):
         args += ["--workspace", os.environ["HERDR_ACTIVE_WORKSPACE_ID"]]
     opened = cli(*args)["plugin_pane"]["pane"]
-    cli("tab", "focus", opened["tab_id"])
+    with allow_tab_focus() as focus:
+        if focus:
+            cli("tab", "focus", opened["tab_id"])
+    if not focus:
+        show_recording_notice()
 
 
 def show_error(error):

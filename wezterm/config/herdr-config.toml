@@ -86,8 +86,8 @@ key = "prefix+shift+y"
 type = "popup"
 command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-yazi.ps1" -DefaultPath /opt/aiont-vibration-monitoring -Target tab'
 description = "open yazi in tab (local or ssh remote)"
-width = "50%"
-height = "25%"
+width = 40
+height = 7
 
 # Open git-graph-tui (ggt) in a new tab for the focused pane's repo; quitting ggt closes the tab.
 # When the focused pane runs ssh, runs the remote ggt via `ssh -t` in the repo containing
@@ -100,8 +100,8 @@ key = "prefix+t"
 type = "popup"
 command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-git-graph.ps1" -DefaultPath /opt/aiont-vibration-monitoring'
 description = "open git graph"
-width = "50%"
-height = "25%"
+width = 40
+height = 7
 
 # Plugin keys. Windows binds the `-windows` action ids; on WSL drop the
 # `-windows` suffix from each command.
