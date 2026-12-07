@@ -40,6 +40,7 @@
 - `Alt+Z` -- 切換 pane zoom
 - `Ctrl+B` 放開後 `;` (`Prefix, ;`) -- 回到前次聚焦的 pane, 可跨 tab/workspace
 - `Prefix, \` -- 左右分割 pane
+- `Prefix, Shift+P` -- 命名 pane(herdr 預設). 名稱畫在 pane 外框上; 設定 `[ui] pane_borders = "always"` 讓 tab 只有單一 pane 時也畫外框並顯示名稱
 
 **Workspace/Tab操作**
 

@@ -1,6 +1,10 @@
 [theme]
 name = "one-dark"
 
+[ui]
+# 單一 pane 也畫外框, 讓 pane name 在 tab 只有一個 pane 時也會顯示。
+pane_borders = "always"
+
 # macOS: Alt means Option; Ctrl remains Control. The iTerm2 Herdr profile
 # (config/iterm2-herdr.json) sends the matching escape sequences and maps
 # Cmd+B to Ctrl+B, so both work as the prefix. It also sends the ctrl+alt
