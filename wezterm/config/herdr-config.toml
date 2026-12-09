@@ -31,6 +31,15 @@ previous_workspace = "ctrl+alt+up"
 next_workspace = "ctrl+alt+down"
 last_pane = "prefix+;"
 
+# WSL: python3 "$HOME/.config/herdr/herdr-close-other-panes.py"
+[[keys.command]]
+key = "prefix+shift+o"
+type = "popup"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-close-other-panes.ps1"'
+description = "close other panes in current tab"
+width = "50%"
+height = "33%"
+
 # Windows command; on WSL replace command with:
 # python3 "$HOME/.config/herdr/herdr-move-pane.py"
 [[keys.command]]

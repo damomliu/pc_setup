@@ -12,10 +12,11 @@
 
 ## Popup 標題
 
-自訂 popup 第一行以粗體亮青色顯示標題 (ANSI `1;96`), 標題結尾重設樣式, 空一行後顯示原有內容. 清畫面、確認、錯誤與無資料畫面均沿用此格式.
+自訂 popup 第一行以粗體亮青色顯示標題 (ANSI `1;96`), 標題結尾重設樣式, 通常空一行後顯示內容. 關閉其他 panes 的 popup 採用緊湊版面, 標題下方直接顯示內容.
 
 | 快速鍵 | 標題 |
 |---|---|
+| Prefix, Shift+O | 關閉 herdr tab 的其他 panes |
 | Prefix, M | 移動 pane 至 tab |
 | Prefix, Shift+M | 移動 pane 至 workspace |
 | Prefix, I | Pane 總覽 |
@@ -38,6 +39,7 @@
 - `Alt+Shift+方向鍵` -- 調整 pane 大小
 - `Ctrl+Alt+Shift+方向鍵` -- 與該方向的 pane 交換位置; 保留 `Prefix, Shift+H/J/K/L` 對應左/下/上/右
 - `Alt+Z` -- 切換 pane zoom
+- `Prefix, Shift+O` -- [關閉目前 tab 的其他 panes](#關閉目前-tab-的其他-panes), 保留原先聚焦的 pane
 - `Ctrl+B` 放開後 `;` (`Prefix, ;`) -- 回到前次聚焦的 pane, 可跨 tab/workspace
 - `Prefix, \` -- 左右分割 pane
 - `Prefix, Shift+P` -- 命名 pane(herdr 預設). 名稱畫在 pane 外框上; 設定 `[ui] pane_borders = "always"` 讓 tab 只有單一 pane 時也畫外框並顯示名稱
@@ -56,6 +58,17 @@
 - `Prefix, Shift+Y` -- 同 `Prefix, Y`, 但在目前 workspace 新增 tab 開 Yazi
 - `Prefix, T` -- 在新 tab 以 git-graph-tui 顯示目前 repo 的 commit graph, SSH pane 直接開遠端 ggt; 見 [Git Graph](#git-graph). `Prefix, Shift+G` 為 Herdr 預設的 new worktree, 不可占用
 - `Prefix, S` 維持 Herdr 預設的 Settings
+
+### 關閉目前 tab 的其他 panes
+
+按 `Ctrl+B, Shift+O` 開啟 popup, 寬度為終端區域的 50%, 高度為 33%。顯示保留的 pane ID (有命名時附上名稱) 和待關閉的 pane IDs。`[Y/O] 關閉, 其他鍵取消` 表示按 `y`、`Y`、`o` 或 `O` 立即關閉, 無須按 Enter。確認後會重查 pane 清單, 若清單變動或關閉失敗就停止並回報已確認關閉的數目。
+
+- Windows: 把 [herdr-close-other-panes.ps1](src/herdr-close-other-panes.ps1) 複製到 `%APPDATA%\herdr\`, 合併 [Herdr 設定範本](config/herdr-config.toml) 的 `prefix+shift+o` command。
+- WSL: 把 [herdr-close-other-panes.py](src/herdr-close-other-panes.py) 複製到 `~/.config/herdr/`, 合併相同的 command, 並使用 `python3 "$HOME/.config/herdr/herdr-close-other-panes.py"`。
+- macOS: 使用相同的 Python helper, 合併 [macOS 設定範本](config/herdr-config.macos.toml) 的 `prefix+shift+o` command。
+
+以 `prefix+shift+o` 識別要合併的項目。各環境分別執行 `herdr config check`, 通過後再執行 `herdr server reload-config`。
+
 ### Pane 移動 popup 安裝
 
 Windows 使用 [herdr-move-pane.ps1](src/herdr-move-pane.ps1), 複製至 `%APPDATA%\herdr\herdr-move-pane.ps1`; repo 的 `[[keys.command]]` 可直接合併

@@ -33,6 +33,14 @@ next_workspace = "ctrl+alt+down"
 
 # macOS popup helpers (Python 3 supplied by Xcode Command Line Tools).
 [[keys.command]]
+key = "prefix+shift+o"
+type = "popup"
+command = '/usr/bin/python3 "$HOME/.config/herdr/herdr-close-other-panes.py"'
+description = "close other panes in current tab"
+width = "50%"
+height = "33%"
+
+[[keys.command]]
 key = "prefix+m"
 type = "popup"
 command = '/usr/bin/python3 "$HOME/.config/herdr/herdr-move-pane.py"'
