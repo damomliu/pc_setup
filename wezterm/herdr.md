@@ -142,6 +142,11 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 - 修改 Command 後需重啟 herdr server 才會用新的 PATH：在非 herdr 的終端機執行 `herdr server stop`（會關閉所有 pane 與 agent），再開新的 `Herdr` profile 視窗；以 `ps eww -p $(pgrep -f "herdr server") | tr ' ' '\n' | grep ^PATH=` 確認含 `/opt/homebrew/bin`。
 - File Viewer 使用共用設定，將 `editor = "vi"` 合併到 `~/.config/herdr/plugins/config/herdr-file-viewer/config.toml`，按 `e` 可用 `vi` 開啟檔案。若 File Viewer 回報 renderer not found，先檢查 server 的 PATH。[File Viewer 設定](config/herdr-file-viewer.toml)
 - `Prefix, U` 開啟 Claude／Codex 用量 popup。將 [herdr-usage.py](src/herdr-usage.py) 複製到 `~/.config/herdr/`，合併 macOS 設定中的 `prefix+u`，並在本機安裝 `quota-cli`。[安裝方式](#quota-cli)
+- `Prefix, Shift+O` 關閉目前 tab 的其他 panes。將 [herdr-close-other-panes.py](src/herdr-close-other-panes.py) 複製到 `~/.config/herdr/`，合併 macOS 設定中的 `prefix+shift+o`。
+- `Prefix, Y`、`Prefix, Shift+Y`（[Yazi](#yazi)）與 `Prefix, T`（[Git Graph](#git-graph)）：
+  - 安裝：`brew install yazi`（含 `ya`）；ggt 下載 [release](https://github.com/allient/git-graph-tui/releases) 的 `git-graph-tui-aarch64-apple-darwin.tar.xz`（驗 sha256），將 `ggt` 放到 `~/.cargo/bin`；再執行 `herdr plugin install allient/git-graph-tui/integrations/herdr --yes`。Glow 已由前述 `brew install glow` 提供。
+  - helper：將 [herdr-yazi.py](src/herdr-yazi.py)、[herdr-git-graph.py](src/herdr-git-graph.py)、[herdr_ssh_remote.py](src/herdr_ssh_remote.py)、[herdr_recording.py](src/herdr_recording.py) 複製到 `~/.config/herdr/`，由 `/usr/bin/python3` 執行（3.9 可用）。沒有 `recording-lock-path` 時 `herdr_recording.py` 視為未錄影。
+  - 設定：[yazi.toml](config/yazi.toml)、[keymap.toml](config/keymap.toml)、[render-markdown.yazi](config/yazi-plugins/render-markdown.yazi/) 複製到 `~/.config/yazi/`（plugin 放 `plugins/`）；[git-graph-tui.toml](config/git-graph-tui.toml) 複製到 `~/.config/git-graph-tui/config.toml`。三個 command 合併自 macOS 設定。
 
 ## Plugins
 

@@ -74,6 +74,30 @@ width = "60%"
 height = 12
 
 [[keys.command]]
+key = "prefix+y"
+type = "popup"
+command = '/usr/bin/python3 "$HOME/.config/herdr/herdr-yazi.py" --default-path /opt/aiont-vibration-monitoring'
+description = "open yazi (local or ssh remote)"
+width = "50%"
+height = "25%"
+
+[[keys.command]]
+key = "prefix+shift+y"
+type = "popup"
+command = '/usr/bin/python3 "$HOME/.config/herdr/herdr-yazi.py" --tab --default-path /opt/aiont-vibration-monitoring'
+description = "open yazi in tab (local or ssh remote)"
+width = 40
+height = 7
+
+[[keys.command]]
+key = "prefix+t"
+type = "popup"
+command = '/usr/bin/python3 "$HOME/.config/herdr/herdr-git-graph.py" --default-path /opt/aiont-vibration-monitoring'
+description = "open git graph"
+width = 40
+height = 7
+
+[[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
 command = "herdr-file-viewer.open-file-viewer"
