@@ -30,6 +30,7 @@ VSCode 使用哪份規則取決於 backend 實際執行環境；切換 terminal 
 - Claude（`settings.json`）
   - 忽略欄位：`model`、`effortLevel`、`modelSettings`（由 `/model`、`/effort`、`/autocompact` 寫入的各機器設定）、`autoMode`（各機器自己的 auto mode classifier 設定）
   - 仍受管：其他 key、pstack 設定
+  - Orca 管理項目：`settings.json` 中 `command`/`args` 含 `/.orca/` 路徑段的 hook entry、`keybindings.json` 中 `command:orca-*` 的 binding。比對時排除；推送與 `--force` 保留目標上的這些項目，repo 已定義的同 context 同 key 優先；Pull 不收進 repo。Orca 之後若又把同 key 加回本機，`--check` 仍為 same，但本機實際生效的可能是 Orca 的綁定
 - Codex（`config.toml`）
   - 忽略欄位：`model`、`model_reasoning_effort`
   - 仍受管：repo 列出的其他 key（含 section）

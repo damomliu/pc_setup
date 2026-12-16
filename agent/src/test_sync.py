@@ -718,6 +718,181 @@ class CliTests(EnvTestCase):
 
 
 # ---------------------------------------------------------------------------
+# Orca 管理項目（hook entry 與 keybinding）
+# ---------------------------------------------------------------------------
+
+WIN_ORCA_HOOK = {"type": "command", "command": "C:\\Windows\\System32\\cmd.exe",
+                 "args": ["/d", "/c", "C:\\Users\\u\\.orca\\agent-hooks\\orca-agent-hook.exe", "claude"], "timeout": 10}
+WSL_ORCA_HOOK = {"type": "command", "timeout": 10,
+                 "command": 'if [ -n "${ORCA_AGENT_HOOK_PORT-}" ]; then "$HOME/.orca/agent-hooks/orca-agent-hook" claude; fi'}
+HERDR_HOOK = {"type": "command", "command": "bash ~/.claude/hooks/herdr-agent-state.sh session"}
+ORCA_BIND = {"context": "Chat", "bindings": {"ctrl+alt+g": "command:orca-agent-view"}}
+
+
+def add_orca(home, hook):
+    """模擬 Orca 寫入：settings.json 兩個事件各加一個 Orca group，keybindings.json 加一個 Orca binding。"""
+    def edit(o):
+        hooks = o.setdefault("hooks", {})
+        hooks.setdefault("Stop", []).append({"hooks": [hook]})
+        hooks.setdefault("PreToolUse", []).append({"matcher": "*", "hooks": [hook]})
+    edit_json(home / ".claude/settings.json", edit)
+    edit_json(home / ".claude/keybindings.json", lambda o: o["bindings"].append(ORCA_BIND))
+
+
+def orca_count(home):
+    s = rj(home / ".claude/settings.json")
+    k = rj(home / ".claude/keybindings.json")
+    hooks = sum(len(g["hooks"]) for gs in sync_claude.split_orca("claude-settings.json", s)[1].values() for g in gs)
+    binds = sum(len(it["bindings"]) for it in sync_claude.split_orca("claude-keybindings.json", k)[1])
+    return hooks, binds
+
+
+class OrcaUnits(unittest.TestCase):
+    S, K = "claude-settings.json", "claude-keybindings.json"
+
+    def test_rule_matches_path_segment_only(self):
+        self.assertTrue(sync_claude.is_orca_hook(WIN_ORCA_HOOK))
+        self.assertTrue(sync_claude.is_orca_hook(WSL_ORCA_HOOK))
+        self.assertFalse(sync_claude.is_orca_hook(HERDR_HOOK))
+        for cmd in ("run my.orcas", "python x.orca.py", "orca-agent-hook"):
+            self.assertFalse(sync_claude.is_orca_hook({"command": cmd}), cmd)
+
+    def test_strip_keeps_preexisting_empty_and_non_nested(self):
+        for obj in ({"hooks": {}}, {"hooks": {"Stop": []}}, {"hooks": {"Stop": [{"hooks": []}]}}):
+            self.assertEqual(sync_claude.strip_orca(self.S, obj), obj)
+        for obj in ({"bindings": []}, {"bindings": [{"action": "x"}]}, {"bindings": [{"context": "Chat", "bindings": {}}]}):
+            self.assertEqual(sync_claude.strip_orca(self.K, obj), obj)
+
+    def test_strip_removes_only_what_orca_emptied(self):
+        s = {"hooks": {"Stop": [{"hooks": [WIN_ORCA_HOOK]}], "Pre": [{"matcher": "m", "hooks": [HERDR_HOOK, WIN_ORCA_HOOK]}]}}
+        self.assertEqual(sync_claude.strip_orca(self.S, s), {"hooks": {"Pre": [{"matcher": "m", "hooks": [HERDR_HOOK]}]}})
+        self.assertEqual(sync_claude.strip_orca(self.S, {"hooks": {"Stop": [{"hooks": [WIN_ORCA_HOOK]}]}}), {})
+        k = {"bindings": [ORCA_BIND, {"context": "Chat", "bindings": {"ctrl+p": "chat:modelPicker", "ctrl+o": "command:orca-x"}}]}
+        self.assertEqual(sync_claude.strip_orca(self.K, k),
+                         {"bindings": [{"context": "Chat", "bindings": {"ctrl+p": "chat:modelPicker"}}]})
+
+    def test_unexpected_types_pass_through(self):
+        settings = ({"hooks": None}, {"hooks": {"Stop": None}},
+                    {"hooks": {"Stop": [None, 1, {"hooks": None}, {"hooks": [None, {"command": 1, "args": "x"}, {"args": [1, None]}]}]}})
+        for obj in settings:
+            self.assertEqual(sync_claude.strip_orca(self.S, obj), obj)
+            self.assertEqual(sync_claude.keep_orca(self.S, obj, obj), obj)
+        for obj in ({"bindings": None}, {"bindings": [None, 1, {"x": 1}, {"bindings": []}, {"bindings": {"k": 1}}]}):
+            self.assertEqual(sync_claude.strip_orca(self.K, obj), obj)
+            self.assertEqual(sync_claude.keep_orca(self.K, obj, obj), obj)
+
+    def test_keep_orca_dedups_and_repo_key_wins(self):
+        base = {"hooks": {"Stop": [{"hooks": [HERDR_HOOK]}, {"hooks": [WIN_ORCA_HOOK]}]}}
+        local = {"hooks": {"Stop": [{"hooks": [WIN_ORCA_HOOK]}]}}
+        self.assertEqual(sync_claude.keep_orca(self.S, base, local),
+                         {"hooks": {"Stop": [{"hooks": [HERDR_HOOK]}, {"hooks": [WIN_ORCA_HOOK]}]}})
+        kb = {"bindings": [{"context": "Chat", "bindings": {"ctrl+alt+g": "chat:foo"}}]}
+        self.assertEqual(sync_claude.keep_orca(self.K, kb, {"bindings": [ORCA_BIND]}), kb)
+        odd = {"context": ["Chat"], "bindings": {"ctrl+alt+g": "command:orca-agent-view"}}
+        self.assertEqual(sync_claude.keep_orca(self.K, kb, {"bindings": [odd]})["bindings"][-1], odd,
+                         "context 不可 hash 時不丟例外")
+
+
+@unittest.skipUnless(ON_WINDOWS, "CLI 整合情境以 Windows 雙環境為準")
+class OrcaCliTests(EnvTestCase):
+    def test_orca_entries_ignored_in_check(self):
+        e = self.pushed()
+        add_orca(e.win, WIN_ORCA_HOOK)
+        add_orca(e.wsl, WSL_ORCA_HOOK)
+        before = snap(e.root)
+        for mode in (["--check"], ["--check-verbose"], []):
+            r = run(e, "sync.py", mode)
+            self.assertEqual(r.code, 0, r.out)
+            self.assertNotRegex(r.out, r"differs|missing|update")
+            self.assertNotRegex(r.out, r"(?i)orca")
+        self.assertEqual(snap(e.root), before, "只有 Orca 項目不同時不改寫")
+
+    def test_non_orca_hook_still_differs(self):
+        e = self.pushed()
+        edit_json(e.win / ".claude/settings.json", lambda o: o.setdefault("hooks", {}).setdefault("Stop", []).append({"hooks": [HERDR_HOOK]}))
+        self.assertRegex(run(e, "sync_claude.py", ["--check"]).out, r"(?m)^differs +.*win.*settings\.json")
+
+    def test_unexpected_hook_type_does_not_traceback(self):
+        e = self.pushed()
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(hooks=None))
+        r = run(e, "sync_claude.py", ["--check-verbose"])
+        self.assertEqual(r.code, 0, r.out)
+        self.assertNotIn("Traceback", r.out)
+        self.assertRegex(r.out, r"(?m)^differs +.*win.*settings\.json")
+
+    def test_force_keeps_orca_and_is_idempotent(self):
+        e = self.pushed()
+        add_orca(e.win, WIN_ORCA_HOOK)
+        for theme in ("light", "blue"):
+            edit_json(e.repo / "claude-settings.json", lambda o: o.update(theme=theme))
+            edit_json(e.repo / "claude-keybindings.json", lambda o: o["bindings"].append({"action": theme}))
+            r = run(e, "sync_claude.py", ["--force"])
+            self.assertEqual(r.code, 0, r.out)
+            self.assertEqual(rj(e.win / ".claude/settings.json")["theme"], theme)
+            self.assertEqual(rj(e.win / ".claude/keybindings.json")["bindings"][-2], {"action": theme})
+            self.assertEqual(orca_count(e.win), (2, 1), "Orca 項目保留且不重複")
+            self.assertNotRegex(run(e, "sync_claude.py", ["--check"]).out, r"differs|missing")
+
+    def test_force_with_repo_containing_orca_keeps_one(self):
+        e = self.pushed()
+        add_orca(e.win, WIN_ORCA_HOOK)
+        edit_json(e.repo / "claude-settings.json",
+                  lambda o: o.update(theme="light", hooks={"Stop": [{"hooks": [WIN_ORCA_HOOK]}]}))
+        self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
+        self.assertEqual(orca_count(e.win), (2, 1))
+
+    def test_keybindings_without_orca_push_raw_bytes(self):
+        e = self.pushed()
+        self.assertEqual(rd(e.win / ".claude/keybindings.json"), FIXTURES["claude-keybindings.json"])
+
+    def test_mixed_group_and_item(self):
+        e = self.env()
+        edit_json(e.repo / "claude-settings.json", lambda o: o.update(hooks={"Stop": [{"matcher": "m", "hooks": [HERDR_HOOK]}]}))
+        repo_kb = {"bindings": [{"context": "Chat", "bindings": {"ctrl+p": "chat:modelPicker"}}]}
+        w(e.repo / "claude-keybindings.json", json.dumps(repo_kb))
+        self.assertEqual(run(e, "sync.py").code, 0)
+        edit_json(e.win / ".claude/settings.json", lambda o: o["hooks"]["Stop"][0]["hooks"].append(WIN_ORCA_HOOK))
+        edit_json(e.win / ".claude/keybindings.json",
+                  lambda o: o["bindings"][0]["bindings"].update({"ctrl+alt+g": "command:orca-agent-view"}))
+        self.assertNotRegex(run(e, "sync_claude.py", ["--check"]).out, r"differs|missing")
+        edit_json(e.repo / "claude-settings.json", lambda o: o.update(theme="light"))
+        edit_json(e.repo / "claude-keybindings.json", lambda o: o["bindings"].append({"context": "Global", "bindings": {"f1": "x"}}))
+        self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
+        s = rj(e.win / ".claude/settings.json")
+        self.assertEqual(s["hooks"]["Stop"], [{"matcher": "m", "hooks": [HERDR_HOOK]}, {"matcher": "m", "hooks": [WIN_ORCA_HOOK]}])
+        k = rj(e.win / ".claude/keybindings.json")
+        self.assertEqual(k["bindings"][0], {"context": "Chat", "bindings": {"ctrl+p": "chat:modelPicker"}})
+        self.assertEqual(k["bindings"][-1], ORCA_BIND)
+        edit_json(e.win / ".claude/settings.json", lambda o: o.update(theme="green"))
+        edit_json(e.win / ".claude/keybindings.json", lambda o: o["bindings"][0]["bindings"].update({"ctrl+q": "chat:x"}))
+        self.assertEqual(run(e, "sync_claude.py", ["--pull-win"]).code, 0)
+        rs = rj(e.repo / "claude-settings.json")
+        self.assertEqual((rs["theme"], rs["hooks"]), ("green", {"Stop": [{"matcher": "m", "hooks": [HERDR_HOOK]}]}))
+        rk = rj(e.repo / "claude-keybindings.json")
+        self.assertEqual(rk["bindings"][0]["bindings"], {"ctrl+p": "chat:modelPicker", "ctrl+q": "chat:x"})
+        self.assertNotRegex(rd(e.repo / "claude-settings.json") + rd(e.repo / "claude-keybindings.json"), r"\.orca|orca-")
+
+    def test_pull_only_orca_differs_keeps_repo_bytes(self):
+        e = self.pushed()
+        add_orca(e.win, WIN_ORCA_HOOK)
+        before = e.hashes()
+        r = run(e, "sync_claude.py", ["--pull-win"])
+        self.assertEqual(r.code, 0, r.out)
+        self.assertEqual(e.hashes(), before, "只差 Orca 項目時 repo 內容不變")
+        for name in ("claude-settings.json", "claude-keybindings.json"):
+            self.assertRegex(r.out, rf"(?m)^\[same\] .*{re.escape(name)}\r?$", f"{name} 不被改寫")
+
+    def test_repo_binding_wins_same_key(self):
+        e = self.env()
+        w(e.repo / "claude-keybindings.json", json.dumps({"bindings": [{"context": "Chat", "bindings": {"ctrl+alt+g": "chat:foo"}}]}))
+        self.assertEqual(run(e, "sync.py").code, 0)
+        edit_json(e.win / ".claude/keybindings.json", lambda o: o["bindings"].append(ORCA_BIND))
+        edit_json(e.repo / "claude-keybindings.json", lambda o: o["bindings"].append({"context": "Global", "bindings": {"f1": "x"}}))
+        self.assertEqual(run(e, "sync_claude.py", ["--force"]).code, 0)
+        self.assertNotIn("orca", rd(e.win / ".claude/keybindings.json"), "repo 已定義的同 context 同 key 優先")
+
+
+# ---------------------------------------------------------------------------
 # 平台模式（in-process main(argv) + mock）
 # ---------------------------------------------------------------------------
 
@@ -770,6 +945,18 @@ class PlatformTests(EnvTestCase):
             edit_json(e.wsl / ".claude/settings.json", lambda o: o.update(theme="light"))
             self.assertNotEqual(inproc(e, sync_claude, ["--pull-wsl"], "wsl", local=e.wsl).code, 0)
         self.assertFalse(e.wsl_called())
+
+    def test_wsl_local_orca_ignored_and_pull_precheck_passes(self):
+        e = self.env()
+        with forbid_wsl():
+            self.assertEqual(inproc(e, sync_claude, [], "wsl", local=e.wsl).code, 0)
+            add_orca(e.wsl, WSL_ORCA_HOOK)
+            r = inproc(e, sync_claude, ["--check-verbose"], "wsl", local=e.wsl)
+            self.assertNotRegex(r.out, r"differs|missing|(?i:orca)")
+            before = e.hashes()
+            r = inproc(e, sync_claude, ["--pull-wsl"], "wsl", local=e.wsl)
+            self.assertEqual(r.code, 0, r.out)
+            self.assertEqual(e.hashes(), before, "前置比對通過，且 repo 不收進 Orca 項目")
 
     def test_macos_local_push_overlay_and_pull(self):
         e = self.env()
