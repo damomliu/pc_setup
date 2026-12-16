@@ -69,9 +69,10 @@ def fit(text, width):
     return result
 
 
-def choose(labels, current, *, new_tab=False):
+def choose(labels, current, *, new_tab=False, new_workspace=False):
+    new_option = new_tab or new_workspace
     selected, digits, message = current + new_tab, "", ""
-    hint = ("↑↓ 選擇 / 數字, N, Enter 確認 / Esc 或 Q 取消" if new_tab
+    hint = ("↑↓ 選擇 / 數字, N, Enter 確認 / Esc 或 Q 取消" if new_option
             else "↑↓ 選擇 / 數字或 Enter 確認 / Esc 或 Q 取消")
     previous = None
     while True:
@@ -83,15 +84,15 @@ def choose(labels, current, *, new_tab=False):
         for index in range(start, min(len(labels), start + rows)):
             line = fit(f"{index + 1}. {labels[index]}", max(1, width - 1))
             lines.append(("\033[7m" + line + "\033[0m") if index == selected else line)
-        if new_tab:
-            line = fit("N. 新增 tab", max(1, width - 1))
+        if new_option:
+            line = fit("N. 新增 Workspace" if new_workspace else "N. 新增 tab", max(1, width - 1))
             if height < 5:
                 lines.clear()
             lines.append(("\033[7m" + line + "\033[0m") if selected == len(labels) else line)
         footer = message or ("編號：" + digits if digits else hint)
-        if start > 0 or start + rows < len(labels) or (new_tab and height < 5):
+        if start > 0 or start + rows < len(labels) or (new_option and height < 5):
             footer = "(more) " + footer
-        if height >= (6 if new_tab else 5):
+        if height >= (6 if new_option else 5):
             lines.append("")
         lines.append(fit(footer, max(1, width - 1)))
         state = (width, height, selected, digits, message)
@@ -101,12 +102,12 @@ def choose(labels, current, *, new_tab=False):
         key = read_key(0.15)
         if key in ("esc", "q", "Q"):
             return None
-        if new_tab and key in ("n", "N"):
+        if new_option and key in ("n", "N"):
             return len(labels) + 1
         is_digit = len(key) == 1 and key in "0123456789"
         if key in ("up", "down"):
             digits, message = "", ""
-            selected = max(0, min(last_tab + new_tab, selected + (-1 if key == "up" else 1)))
+            selected = max(0, min(last_tab + new_option, selected + (-1 if key == "up" else 1)))
         elif key == "backspace":
             digits, message = digits[:-1], ""
         elif is_digit:
@@ -184,10 +185,10 @@ def main():
         current = next((i for i, (workspace_id, _) in enumerate(rows) if workspace_id == workspace), None)
         if current is None:
             raise RuntimeError("Source workspace no longer exists; reopen the menu.")
-        choice = choose([label for _, label in rows], current)
+        choice = choose([label for _, label in rows], current, new_workspace=True)
         if choice is None:
             return
-        destination_workspace = rows[choice - 1][0]
+        destination_workspace = rows[choice - 1][0] if choice <= len(rows) else None
     else:
         destinations = sorted((t for t in tabs() if t["workspace_id"] == workspace),
                               key=lambda t: t["number"])
@@ -206,6 +207,9 @@ def main():
     if not any(t["tab_id"] == tab and t["workspace_id"] == workspace for t in live):
         raise RuntimeError("Source tab no longer exists; reopen the menu.")
     if workspace_mode:
+        if choice == len(rows) + 1:
+            cli("pane", "move", pane, "--new-workspace", "--focus")
+            return
         destination = cli("workspace", "get", destination_workspace)["workspace"]
         target = destination["active_tab_id"]
         if not target or cli("tab", "get", target)["tab"]["workspace_id"] != destination_workspace:

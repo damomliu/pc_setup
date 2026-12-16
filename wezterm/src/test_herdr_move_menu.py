@@ -17,7 +17,7 @@ spec.loader.exec_module(menu)
 class MenuTests(unittest.TestCase):
     labels = ["新增 workspace"] + [f"Workspace {i}: example" for i in range(2, 7)]
 
-    def render(self, keys, heights=(7,), labels=None, current=0, *, new_tab=False):
+    def render(self, keys, heights=(7,), labels=None, current=0, *, new_tab=False, new_workspace=False):
         frames = []
 
         def key(_):
@@ -37,7 +37,7 @@ class MenuTests(unittest.TestCase):
         with patch.object(menu.shutil, "get_terminal_size", side_effect=size), \
                 patch.object(menu, "read_key", side_effect=key), \
                 contextlib.redirect_stdout(output):
-            result = menu.choose(labels or self.labels, current, new_tab=new_tab)
+            result = menu.choose(labels or self.labels, current, new_tab=new_tab, new_workspace=new_workspace)
         return result, frames
 
     def test_hidden_options_have_hint(self):
@@ -142,6 +142,46 @@ class MenuTests(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0],
                                  ["herdr", "pane", "move", "w1W:p1", *destination, "--focus"])
 
+    def test_new_workspace_keys_and_layout(self):
+        for labels in [["(current)"], ["Other", "(current)"]]:
+            for keys in [["n"], ["N"], ["enter", "down", "enter"]]:
+                with self.subTest(labels=labels, keys=keys):
+                    result, frames = self.render(keys, (14,), labels, len(labels) - 1, new_workspace=True)
+                    self.assertEqual(result, len(labels) + 1)
+                    self.assertIn("N. 新增 Workspace", frames[0])
+                    self.assertIn("\033[7m" + str(len(labels)) + ". (current)", frames[0])
+
+    def test_new_workspace_remains_visible_after_resize(self):
+        labels = ["(current)"] + [f"Example {i}" for i in range(2, 11)]
+        result, frames = self.render(["resize", "down", "N"], (16, 16, 6, 6), labels, new_workspace=True)
+        self.assertEqual(result, 11)
+        self.assertTrue(all("N. 新增 Workspace" in frame for frame in frames))
+        self.assertIn("(more)", frames[-1])
+
+    def test_new_workspace_command_and_source_validation(self):
+        source = dict(pane_id="wA:p1", workspace_id="wA", tab_id="wA:t1")
+        env = dict(HERDR_BIN_PATH="herdr", HERDR_ACTIVE_PANE_ID="wA:p1",
+                   HERDR_ACTIVE_WORKSPACE_ID="wA", HERDR_ACTIVE_TAB_ID="wA:t1")
+        for choice, moved in [(2, False), (None, False), (2, True)]:
+            with self.subTest(choice=choice, moved=moved):
+                replies = [{"workspaces": [{"workspace_id": "wA", "number": 1, "label": "Source"}]},
+                           {"pane": dict(source, tab_id="wA:t2") if moved else source},
+                           {"tabs": [source]}, {"move_result": {"changed": True}}]
+                responses = [menu.subprocess.CompletedProcess([], 0, json.dumps({"result": r})) for r in replies]
+                with patch.dict(os.environ, env), patch.object(menu.sys, "argv", ["menu", "workspace"]), \
+                        patch.object(menu, "choose", return_value=choice), \
+                        patch.object(menu.subprocess, "run", side_effect=responses) as run:
+                    if moved:
+                        with self.assertRaisesRegex(RuntimeError, "Source pane moved"):
+                            menu.main()
+                    else:
+                        menu.main()
+                if moved or choice is None:
+                    self.assertFalse(any("move" in call.args[0] for call in run.call_args_list))
+                else:
+                    self.assertEqual(run.call_args.args[0],
+                                     ["herdr", "pane", "move", "wA:p1", "--new-workspace", "--focus"])
+
     def test_workspace_move_resolves_active_tab_after_choice(self):
         commands = {
             ("workspace", "list"): {"workspaces": [
@@ -164,7 +204,7 @@ class MenuTests(unittest.TestCase):
                 patch.object(menu, "choose", return_value=2) as choose, \
                 patch.object(menu.subprocess, "run", side_effect=cli) as run:
             menu.main()
-        choose.assert_called_once_with(["(current)", "Destination"], 0)
+        choose.assert_called_once_with(["(current)", "Destination"], 0, new_workspace=True)
         self.assertEqual([tuple(call.args[0][1:]) for call in run.call_args_list], list(commands))
 
 

@@ -42,12 +42,13 @@ function Fit-Line {
     return $builder.ToString()
 }
 function Select-Destination {
-    param([string[]]$Labels, [int]$Current, [switch]$NewTab)
+    param([string[]]$Labels, [int]$Current, [switch]$NewTab, [switch]$NewWorkspace)
+    $newOption = $NewTab -or $NewWorkspace
     $selected = $Current + [int]$NewTab.IsPresent
     $digits = ''; $message = ''
-    $hint = if ($NewTab) { '↑↓ 選擇 / 數字, N, Enter 確認 / Esc 或 Q 取消' } else { '↑↓ 選擇 / 數字或 Enter 確認 / Esc 或 Q 取消' }
+    $hint = if ($newOption) { '↑↓ 選擇 / 數字, N, Enter 確認 / Esc 或 Q 取消' } else { '↑↓ 選擇 / 數字或 Enter 確認 / Esc 或 Q 取消' }
     $lastTab = $Labels.Count - 1
-    $lastChoice = $lastTab + [int]$NewTab.IsPresent
+    $lastChoice = $lastTab + [int]$newOption
     while ($true) {
         $width = [Math]::Max(1, [Console]::WindowWidth - 1)
         $height = [Math]::Max(1, [Console]::WindowHeight)
@@ -59,8 +60,9 @@ function Select-Destination {
             if ($index -eq $selected) { $line = $esc + '[7m' + $line + $esc + '[0m' }
             $lines.Add($line)
         }
-        if ($NewTab) {
-            $line = Fit-Line 'N. 新增 tab' $width
+        if ($newOption) {
+            $newLabel = if ($NewWorkspace) { 'N. 新增 Workspace' } else { 'N. 新增 tab' }
+            $line = Fit-Line $newLabel $width
             if ($height -lt 5) { $lines.Clear() }
             if ($selected -eq $Labels.Count) { $line = $esc + '[7m' + $line + $esc + '[0m' }
             $lines.Add($line)
@@ -68,8 +70,8 @@ function Select-Destination {
         $footer = $hint
         if ($digits) { $footer = '編號：' + $digits }
         if ($message) { $footer = $message }
-        if ($start -gt 0 -or $start + $rows -lt $Labels.Count -or ($NewTab -and $height -lt 5)) { $footer = '(more) ' + $footer }
-        if ($height -ge (5 + [int]$NewTab.IsPresent)) { $lines.Add('') }
+        if ($start -gt 0 -or $start + $rows -lt $Labels.Count -or ($newOption -and $height -lt 5)) { $footer = '(more) ' + $footer }
+        if ($height -ge (5 + [int]$newOption)) { $lines.Add('') }
         $lines.Add((Fit-Line $footer $width))
         [Console]::Write((Get-PopupHeader) + (($lines | Select-Object -First ([Math]::Max(0, $height - 2))) -join "`r`n"))
         while (![Console]::KeyAvailable) {
@@ -80,7 +82,7 @@ function Select-Destination {
         $key = [Console]::ReadKey($true)
         $isDigit = $key.KeyChar -ge '0' -and $key.KeyChar -le '9'
         if ($key.Key -eq 'Escape' -or $key.KeyChar -eq 'q' -or $key.KeyChar -eq 'Q' -or ($key.Key -eq 'C' -and ($key.Modifiers -band [ConsoleModifiers]::Control))) { return $null }
-        if ($NewTab -and ($key.KeyChar -eq 'n' -or $key.KeyChar -eq 'N')) { return ($Labels.Count + 1) }
+        if ($newOption -and ($key.KeyChar -eq 'n' -or $key.KeyChar -eq 'N')) { return ($Labels.Count + 1) }
         if ($key.Key -eq 'UpArrow' -or $key.Key -eq 'DownArrow') {
             $digits = ''; $message = ''
             $step = 1
@@ -153,9 +155,9 @@ try {
         $rows = @(Get-WorkspaceRows (Invoke-Herdr @('workspace', 'list')).workspaces $workspace)
         $current = [Array]::IndexOf(@($rows.Id), $workspace)
         if ($current -lt 0) { throw 'Source workspace no longer exists; reopen the menu.' }
-        $choice = Select-Destination -Labels $rows.Label -Current $current
+        $choice = Select-Destination -Labels $rows.Label -Current $current -NewWorkspace
         if ($null -eq $choice) { return }
-        $destinationWorkspace = $rows[$choice - 1].Id
+        $destinationWorkspace = if ($choice -le $rows.Count) { $rows[$choice - 1].Id } else { $null }
     } else {
         $destinations = @(Get-Tabs | Where-Object { $_.workspace_id -eq $workspace } | Sort-Object number)
         $current = [Array]::IndexOf(@($destinations.tab_id), $tab)
@@ -174,6 +176,10 @@ try {
     $live = @(Get-Tabs)
     if (!($live | Where-Object { $_.tab_id -eq $tab -and $_.workspace_id -eq $workspace })) { throw 'Source tab no longer exists; reopen the menu.' }
     if ($Mode -eq 'workspace') {
+        if ($choice -eq ($rows.Count + 1)) {
+            $null = Invoke-Herdr @('pane', 'move', $pane, '--new-workspace', '--focus')
+            return
+        }
         $target = (Invoke-Herdr @('workspace', 'get', $destinationWorkspace)).workspace.active_tab_id
         if (!$target -or (Invoke-Herdr @('tab', 'get', $target)).tab.workspace_id -cne $destinationWorkspace) {
             throw 'Destination active tab no longer exists; reopen the menu.'

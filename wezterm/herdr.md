@@ -52,7 +52,7 @@
 - `Prefix, C` -- 直接新增 tab, 不詢問名稱(`[ui] prompt_new_tab_name = false`, tab 名稱交給 Auto Title)
 - `Prefix, I` -- 顯示目前 tab ID
 - `Prefix, M` -- 依目前 workspace 的 tab 順序選擇目的地, 將 pane 移至該 tab 右側並聚焦. 初始反白停在 `(current)` 下一列, 若目前是最後一個 tab 就停在 `N. 新增 tab`. 確認 `(current)` 會留在選單. 按 N 可直接新增 tab 並移入 pane.
-- `Prefix, Shift+M` -- 選擇 workspace, 將目前 pane 移至該 workspace 的 active tab 右側並聚焦該 pane. 選單依 workspace 順序顯示, linked worktree 列在同 repo 的主 workspace 下方並加上 `>`. 初始反白停在 `(current)`, 確認該列會留在選單.
+- `Prefix, Shift+M` -- 選擇 workspace, 將目前 pane 移至該 workspace 的 active tab 右側並聚焦該 pane. 選單依 workspace 順序顯示, linked worktree 列在同 repo 的主 workspace 下方並加上 `>`. 初始反白停在 `(current)`, 確認該列會留在選單. 清單底部固定顯示 `N. 新增 Workspace`, 按 `N` / `n` 或選取後按 Enter, 直接新增 Workspace 並移入 pane, 焦點跟隨 pane.
 - `Prefix, U` -- popup 以彩色進度條顯示 Claude/Codex usage (5h/Wk), `U` 切換剩餘/已使用, `T` 切換相對/重置時間, `R` 重新查詢, `Space`/`Esc`/`Enter` 關閉; 需要 [quota-cli](#quota-cli)
 - `Prefix, Y` -- 右側 split 開 Yazi, 本機 pane 開本機 cwd, SSH pane 直接開遠端 yazi; 見 [Yazi](#yazi)
 - `Prefix, Shift+Y` -- 同 `Prefix, Y`, 但在目前 workspace 新增 tab 開 Yazi
@@ -101,7 +101,7 @@ width = 54
 height = 16
 ```
 
-Workspace popup 為 54 欄、16 行 (含外框), 由 Herdr 依終端大小限制. 有隱藏選項時, 狀態列顯示 `(more)`. 方向鍵選擇、Enter 確認. 數字只對應一個選項時立即確認, 例如有第 10 列時, 輸入 1 後可按 Enter 選第 1 列, 或繼續輸入 0. Esc / Q / Ctrl+C 可取消. 確認後重新檢查來源位置並查詢目的 workspace 的 active tab. 若來源或目的地已失效, 關閉錯誤提示後可重新開啟選單. 合併設定時以快捷鍵識別 command, 保留其他設定.
+Workspace popup 為 54 欄、16 行 (含外框), 由 Herdr 依終端大小限制. `N. 新增 Workspace` 固定在清單下方, 按 `N` / `n` 可直接新增 Workspace 並移入 pane, 使用 Herdr 預設名稱. 有隱藏選項時, 狀態列顯示 `(more)`. 方向鍵選擇、Enter 確認. 數字只對應一個選項時立即確認, 例如有第 10 列時, 輸入 1 後可按 Enter 選第 1 列, 或繼續輸入 0. Esc / Q / Ctrl+C 可取消. 確認後重新檢查來源位置並查詢目的 workspace 的 active tab. 若來源或目的地已失效, 關閉錯誤提示後可重新開啟選單. 合併設定時以快捷鍵識別 command, 保留其他設定.
 
 Herdr 0.9.3 不允許移動 zoom 中 tab 的 pane(`zoomed_tab`); 請先用 `Alt+Z` 取消 zoom.helper 會將這類 `changed: false` 結果當成失敗顯示, 不會悄悄視為成功
 
