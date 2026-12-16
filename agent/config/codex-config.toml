@@ -32,6 +32,9 @@ min_rollout_idle_hours = 12
 min_rate_limit_remaining_percent = 40
 max_raw_memories_for_consolidation = 256
 
+[desktop.external-agent-import-sync-item-types]
+PLUGINS = false
+
 [tui]
 status_line = ["model-with-reasoning", "project-name", "thread-name", "five-hour-limit", "weekly-limit", "context-used", "used-tokens"]
 status_line_use_colors = true

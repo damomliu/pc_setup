@@ -117,6 +117,7 @@ preview 完整顯示 agent、model、CLI 參數與 prompt (包含實際 effort),
 
 ### Mods (Plugins)
 - [next-steps](https://github.com/anthropics/claude-plugins-community/tree/main/next-steps)
+  - 僅 Claude 使用; hooks.json 格式與 Codex 不相容, 故 codex-config.toml 設 PLUGINS = false 關閉 Win Codex Desktop 從 Claude 匯入 plugins
 
 ## macOS
 

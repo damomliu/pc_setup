@@ -1067,8 +1067,10 @@ class TomlTests(EnvTestCase):
         self.assertIs(got["plugins"]["mattpocock-skills@mattpocock"]["enabled"], True)
         self.assertIs(got["plugins"]["pstack@pstack-claude"]["enabled"], False)
         self.assertIs(got["features"]["hooks"], True)
-        for key in ("model", "model_reasoning_effort", "mcp_servers", "desktop", "hooks"):
+        for key in ("model", "model_reasoning_effort", "mcp_servers", "hooks"):
             self.assertEqual(got[key], before[key])
+        self.assertEqual(got["desktop"]["followUpQueueMode"], "steer")
+        self.assertEqual(got["desktop"]["external-agent-import-sync-item-types"], {"PLUGINS": False})
         self.assertEqual(got["plugins"]["other@local"], before["plugins"]["other@local"])
 
         self.put(e, rd(self.cfg(e)).replace('[features]\nhooks = true', '[features]\nhooks = false'))
