@@ -25,6 +25,7 @@
 | `f` | flutter |
 | `cl` | claude |
 | `cx` | codex |
+| `ipcweb` | `ssh/ipc-web.ps1`：互動式建立 IPC 設備網頁 SSH tunnel (MCM-204 `1690X`+`6166`、Edge-3 `1700X`) 並開 browser |
 
 ## 部署
 

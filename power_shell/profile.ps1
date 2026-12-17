@@ -1,4 +1,4 @@
-
+﻿
 # Cursor / Claude 以管線讀 stdout，卻預設用 OEM 字碼頁 950（Big5）。
 # 第一次輸出就會把編碼鎖死，所以必須放在最前面，且此前不能寫出任何文字。
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -29,6 +29,9 @@ Set-Alias -Name cl -Value claude
 
 # codex：cx 當 codex
 Set-Alias -Name cx -Value codex
+
+# ipcweb：IPC 設備網頁 SSH tunnel（MCM-204 / Edge-3）
+Set-Alias -Name ipcweb -Value "$HOME\Documents\pc_setup\ssh\ipc-web.ps1"
 
 # 只回報本次互動 session 的使用狀態，不傳送指令內容或讀取 history 檔。
 if ($env:WEZTERM_PANE -and -not (Test-Path Variable:global:WezTermSessionUsed)) {
