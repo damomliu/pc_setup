@@ -17,6 +17,7 @@
     "debug.console.historySuggestions": false,
     "diffEditor.ignoreTrimWhitespace": false,
     "editor.accessibilitySupport": "off",
+    "editor.experimentalGpuAcceleration": "on",
     "editor.fontFamily": "Fira Code",
     "editor.fontLigatures": true,
     "editor.guides.highlightActiveIndentation": false,
@@ -29,6 +30,7 @@
         120
     ],
     "editor.suggestSelection": "first",
+    "editor.textMateWebAssembly": true,
     "explorer.confirmDelete": false,
     "explorer.confirmDragAndDrop": false,
     "extensions.autoUpdate": "on",
