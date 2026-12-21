@@ -28,6 +28,8 @@ python3 vscode/sync.py --extensions --prune   # 另外移除清單外的 extensi
 
 同步會先確認所有來源存在，再建立目的目錄並複製。
 
+4G IPC 用 SSHFS 取代 Remote-SSH，連線清單由 `sync.py --sshfs` 產生，見 [vscode-extensions.md](vscode-extensions.md#sshfs)。
+
 ## Settings Sync
 
 - 帳號：GitHub。Windows 與 MBP 都會用 VS Code。

@@ -122,6 +122,14 @@
         "command": "git-graph.view"
     },
     {
+        "key": "cmd+k cmd+h",
+        "command": "sshfs.add"
+    },
+    {
+        "key": "cmd+k shift+h",
+        "command": "sshfs.terminal"
+    },
+    {
         "key": "cmd+pageup",
         "command": "-scrollPageUp",
         "when": "textInputFocus"

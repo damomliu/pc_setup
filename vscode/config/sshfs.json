@@ -1,0 +1,172 @@
+{
+    "configs": [
+        {
+            "name": "ctky-a",
+            "host": "ctky-a",
+            "group": "ctky",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctky-b",
+            "host": "ctky-b",
+            "group": "ctky",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctky-c",
+            "host": "ctky-c",
+            "group": "ctky",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctky-d",
+            "host": "ctky-d",
+            "group": "ctky",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctsp-c",
+            "host": "ctsp-c-2612",
+            "group": "ctsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctsp-d",
+            "host": "ctsp-d",
+            "group": "ctsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctsp-n15k",
+            "host": "ctsp-n15k",
+            "group": "ctsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "ctsp-n15k-2611",
+            "host": "ctsp-n15k-2611",
+            "group": "ctsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "efco-2611",
+            "host": "efco-2611",
+            "group": "efco",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "hsp-11",
+            "host": "hsp-11",
+            "group": "hsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "hsp-16a",
+            "host": "hsp3-16a-2611",
+            "group": "hsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "hsp-16a-2610",
+            "host": "hsp-16a-2610",
+            "group": "hsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "hsp-16b",
+            "host": "hsp-16b",
+            "group": "hsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "hsp-p185",
+            "host": "hsp-p185",
+            "group": "hsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "stsp-05",
+            "host": "stsp-05",
+            "group": "stsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "stsp-07",
+            "host": "stsp-07",
+            "group": "stsp",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "uigc-14p3a",
+            "host": "uigc-14p3a",
+            "group": "uigc",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "uigc-14p3b",
+            "host": "uigc-14p3b",
+            "group": "uigc",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "uigc-14p3b-fail",
+            "host": "uigc-14p3b-fail",
+            "group": "uigc",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "uigc-14p4a",
+            "host": "u14p4a-2611",
+            "group": "uigc",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        },
+        {
+            "name": "uigc-14p4b",
+            "host": "uigc-14p4b",
+            "group": "uigc",
+            "username": "tkk",
+            "privateKeyPath": "$USERPROFILE/.ssh/id_ed25519",
+            "root": "/opt/aiont-vibration-monitoring"
+        }
+    ]
+}

@@ -363,6 +363,14 @@
         "command": "git-graph.view"
     },
     {
+        "key": "ctrl+k ctrl+h",
+        "command": "sshfs.add"
+    },
+    {
+        "key": "ctrl+k shift+h",
+        "command": "sshfs.terminal"
+    },
+    {
         "key": "ctrl+shift+j",
         "command": "workbench.view.scm",
         "when": "workbench.scm.active"

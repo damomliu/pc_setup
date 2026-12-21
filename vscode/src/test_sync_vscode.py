@@ -124,6 +124,67 @@ class SyncTests(unittest.TestCase):
             with patch.object(sync, 'run_code', return_value='PUBLISHER.WANTED\n'):
                 self.assertEqual(sync.main(['--check']), 0)
 
+    def test_sshfs_push_check_pull(self):
+        settings = '{\n    "a": 1,\n    "b": ["x", "y"]\n}\n'
+        (self.config / 'settings.json').write_text(settings)
+        configs = [{'name': 'hsp-16b', 'host': 'hsp-16b', 'privateKeyPath': '$USERPROFILE/.ssh/id_ed25519'}]
+        (self.config / 'sshfs.json').write_text(sync.json.dumps({'configs': configs}))
+        self.assertEqual(sync.main([]), 0)
+        user = sync.json.loads((sync.USER / 'settings.json').read_text())
+        self.assertEqual(user['b'], ['x', 'y'])
+        # macOS 改用 $HOME
+        self.assertEqual(user['sshfs.configs'][0]['privateKeyPath'], '$HOME/.ssh/id_ed25519')
+        with patch.object(sync, 'find_code', return_value=Path('/mock/code')), patch.object(sync, 'run_code', return_value=''):
+            self.assertEqual(sync.main(['--check']), 0)
+            (self.config / 'sshfs.json').write_text('{"configs": []}')
+            self.assertEqual(sync.main(['--check']), 1)
+        self.assertEqual(sync.main(['--pull']), 0)
+        # push 寫入的尾段被切掉，原格式保留
+        self.assertEqual((self.config / 'settings.json').read_text(), settings)
+
+    def test_sshfs_pull_reserializes_when_not_trailing(self):
+        (self.config / 'sshfs.json').write_text('{"configs": []}')
+        sync.USER.mkdir(parents=True)
+        for name, user_name in sync.FILES:
+            (sync.USER / user_name).write_text('{"a":1}')
+        (sync.USER / 'settings.json').write_text('{"sshfs.configs": [], "a": 1}')
+        sync.copy_files(True)
+        self.assertEqual(sync.json.loads((self.config / 'settings.json').read_text()), {'a': 1})
+
+    def test_sshfs_rejects_key_in_repo_settings(self):
+        with self.assertRaises(RuntimeError):
+            sync.inject_sshfs('{"sshfs.configs": []}', [])
+        self.assertEqual(sync.json.loads(sync.inject_sshfs('{}', [{'name': 'x'}])), {'sshfs.configs': [{'name': 'x'}]})
+
+    def test_parse_ipc_conf_and_build(self):
+        conf = (
+            "# comment\nHost hsp-16a\n  HostName hsp3-16a-2611\nHost uigc-14p4a\n  HostName u14p4a-2611\n"
+            "Host uigc* u14p* hsp*\n  User tkk\nHost adlink\n  HostName acd\nHost adlink-web\n  HostName acd\n"
+        )
+        patterns, aliases = sync.parse_ipc_conf(conf)
+        self.assertEqual(patterns, ['uigc*', 'u14p*', 'hsp*'])
+        self.assertEqual(aliases, {'hsp3-16a-2611': 'hsp-16a', 'u14p4a-2611': 'uigc-14p4a', 'acd': 'adlink'})
+        status = {'Peer': {
+            '1': {'DNSName': 'hsp3-16a-2611.x.ts.net.', 'OS': 'linux'},
+            '2': {'DNSName': 'u14p4a-2611.x.ts.net.', 'OS': 'linux'},
+            '3': {'DNSName': 'u14p9-2611.x.ts.net.', 'OS': 'linux'},
+            '4': {'DNSName': 'hsp-16b.x.ts.net.', 'OS': 'linux', 'Online': False},
+            '5': {'DNSName': 'nexense-ipc.x.ts.net.', 'OS': 'linux'},
+            '6': {'DNSName': 'hsp-win.x.ts.net.', 'OS': 'windows'},
+        }}
+        peers = sync.tailscale_linux_peers(status)
+        configs = sync.build_sshfs_configs(peers, patterns, aliases)
+        self.assertEqual([(c['name'], c['host'], c['group']) for c in configs], [
+            ('hsp-16a', 'hsp3-16a-2611', 'hsp'),
+            ('hsp-16b', 'hsp-16b', 'hsp'),
+            ('uigc-14p4a', 'u14p4a-2611', 'uigc'),
+        ])
+        self.assertEqual(configs[0]['root'], '/opt/aiont-vibration-monitoring')
+
+    def test_sshfs_flag_is_exclusive(self):
+        with self.assertRaises(SystemExit):
+            sync.parse_args(['--sshfs', '--pull'])
+
     def test_unsupported_platform_does_not_write(self):
         with patch.object(sync.sys, 'platform', 'linux'), patch.object(sync.shutil, 'copyfile') as copy:
             self.assertEqual(sync.main([]), 1)
