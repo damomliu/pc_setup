@@ -1,4 +1,4 @@
-"""agent-skill/sync.py 的隔離測試 (team、review-pal、skill-review 三個 skill) (標準函式庫 unittest)。
+"""agent-skill/sync.py 的隔離測試 (team、big-pm、review-pal、skill-review 四個 skill) (標準函式庫 unittest)。
 
 以 --test-win-home / --test-wsl-root 指向暫存目錄，不碰真實 home、不呼叫真實 WSL。
 YAML 欄位檢查需要 PyYAML，沒有則 skip。
@@ -505,6 +505,31 @@ class ReviewPalModelsTest(unittest.TestCase):
                 self.assertIn(key, self.data["reviewers"])
                 # 預設是跨廠牌：Reviewer 的 agent 不同於 Engineer
                 self.assertNotEqual(self.data["reviewers"][key]["agent"], engineer)
+
+
+class BigPmModelsTest(unittest.TestCase):
+    """big-pm/models.json 的結構檢查，以及派工預設依賴的 team/models.json pm 欄位。"""
+
+    def _load(self, skill):
+        import json
+        return json.loads((sync.SOURCE_ROOT / skill / "models.json").read_text(encoding="utf-8"))
+
+    def test_explorer_covers_both_agents(self):
+        explorer = self._load("big-pm")["explorer"]
+        self.assertEqual(set(explorer), {"claude", "codex"})
+        for agent, m in explorer.items():
+            with self.subTest(agent=agent):
+                self.assertTrue(m["model"] and isinstance(m["model"], str))
+                self.assertTrue(m["effort"] and isinstance(m["effort"], str))
+
+    def test_every_team_has_default_pm(self):
+        """小PM 預設取 pm 的第一個選項；不寫死 model ID，換版時只改 JSON。"""
+        teams = self._load("team")["teams"]
+        expected = {"nexense": {"claude", "codex"}, "claude": {"claude"}, "gpt": {"codex"}}
+        self.assertEqual({t: set(s.get("pm", {})) for t, s in teams.items()}, expected)
+        # 同一種 agent 在各隊的預設要一致
+        for agent, single in (("claude", "claude"), ("codex", "gpt")):
+            self.assertEqual(teams["nexense"]["pm"][agent][0], teams[single]["pm"][agent][0])
 
 
 class TeamModelsTest(unittest.TestCase):

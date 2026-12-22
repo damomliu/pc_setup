@@ -31,6 +31,9 @@
 | 網路查詢 | ✅ | ✅ | ✅ 僅查文件 | ✅ | ✅ |
 
 - 矩陣外的動作一律先問 PM；PM 不確定就問使用者
+- 有大PM 時 ([../SKILL.md](../SKILL.md) §6)：
+  - 小PM 適用 PM 欄，但只傳訊息給自己的成員與大PM。
+  - 小PM 收到 `GO` 後，大PM 指派的 worktree (含多位小PM 共用的) 視為 Worker「被指派的 worktree」，Worker 可在其中改檔與 commit，不受「簡單的 plan/spec」限制。
 
 ## 啟動模式
 
