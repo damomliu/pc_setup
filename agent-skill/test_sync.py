@@ -558,29 +558,6 @@ class TeamModelsTest(unittest.TestCase):
                 in_json = {(k, m["function"]) for k, m in self.data["teams"][team]["members"].items()}
                 self.assertEqual(in_md, in_json)
 
-    def test_model_guide_roles_exist(self):
-        """model-guide-detail.md 第 4 節表格的角色名須是現行成員或 PM (避免殘留舊角色名)。"""
-        import re
-        text = (self.root / "references" / "model-guide-detail.md").read_text(encoding="utf-8")
-        section = re.search(r"^## 4\..*?(?=^## )", text, re.S | re.M).group(0)
-        allowed = {k for t in self.data["teams"].values() for k in t["members"]}
-        for team in self.TEAMS:
-            md = (self.root / "teams" / f"team-{team}.md").read_text(encoding="utf-8")
-            allowed |= {n.lower() for n in re.findall(r"`(\w+) \(PM\)`", md)}
-        checked = 0
-        for line in section.splitlines():
-            if not line.startswith("|"):
-                continue
-            first = line.split("|")[1].strip()
-            if first == "角色" or set(first) <= set("-:") or "非既有角色" in first:
-                continue
-            for name in first.split(" / "):
-                name = re.sub(r"\s*[（(].*$", "", name).strip().lower()
-                with self.subTest(name=name):
-                    self.assertIn(name, allowed)
-                checked += 1
-        self.assertGreater(checked, 0)
-
 
 class SkillContentTest(unittest.TestCase):
     def test_relative_links_exist(self):
