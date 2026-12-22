@@ -148,27 +148,28 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 只在派工訊息有 `大PM：` 時適用。大PM 同時管多個 issue，只追蹤狀態，不看內容；你是該 issue 的完整 PM，照 §1-§5 執行，並套用以下差異。
 
 - **內容留在自己的 pane**：grilling、Approval Gate、blocker 裁決都直接問使用者，不請大PM 轉達。只有使用者在本 pane 的明確核准才算數。
-- **pane 標籤**：自己的 pane 維持大PM 設好的 `<PM 名稱> (小PM) - #<issue> <工作簡述>`，不改成 `(PM)`。成員的標籤在工作簡述前加上 issue，例如 `HuFa (Reviewer) - #612 review spec`。
+- **任務識別**：依派工的 tracker 指引和原始 reference 讀取完整 issue。沿用大PM 指定的 `<index>` (如 `#612`、`01`、原始路徑、Asana GID 或無 tracker 時的 `I1`)，合併派工保留整組寫法如 `#616+#618`。整合驗收用角色名 `integration`。只接受對應本組的 `[ZEUS] GO <index> | HEAD <SHA>`。
+- **pane 標籤**：自己的 pane 維持大PM 設好的 `<PM 名稱> (小PM) - <index> <工作簡述>`，不改成 `(PM)`。成員的標籤在工作簡述前加上 index，例如 `HuFa (Reviewer) - 01 review spec`。
 - **spec**：寫到派工訊息指定的路徑，不放在 repo 內。另加一段「呼叫端與讀取端」，列出每個受影響的呼叫端、回傳值或資料格式的讀取端 (檔案與行號)，以及缺值時的行為；並要求 Reviewer 自行搜尋一次，核對有無遺漏。大PM 不會再查這一項。
 - **等 `GO` 才開 Worker**：使用者核准後送 `APPROVED`，等大PM 回 `GO`。收到後先確認 `HEAD` 與訊息相同，再核對 spec 是否仍適用；需要改 spec 就重新取得使用者核准。檔案清單與相依都不變時 `GO` 仍有效；任一有變時停止實作、重送 `APPROVED`，等新的 `GO` 才繼續，因為大PM 要重新比對順序。實作途中改 spec 也一樣。
-- **獨立 worktree 的相依**：收到 `[ZEUS] DEPENDENCY #<issue> | SHA <SHA>` 後，確認該 commit 是否已納入自己的 worktree；尚未納入就在本 pane 取得使用者同意後合併。合併有衝突時不自行解決，也不提前開 Worker：保留現場，送 `WAITING_USER | blocker`，由使用者在本 pane 解決衝突或裁決其他做法。核對 spec 仍適用後，重送 `相依：無` 的 `APPROVED`，再等 `GO`；還有其他相依就列出剩下的。
+- **獨立 worktree 的相依**：收到 `[ZEUS] DEPENDENCY <index> | SHA <SHA>` 後，確認該 commit 是否已納入自己的 worktree；尚未納入就在本 pane 取得使用者同意後合併。合併有衝突時不自行解決，也不提前開 Worker：保留現場，送 `WAITING_USER | blocker`，由使用者在本 pane 解決衝突或裁決其他做法。核對 spec 仍適用後，重送 `相依：無` 的 `APPROVED`，再等 `GO`；還有其他相依就列出剩下的。
 - **共用 worktree**：同一時間只有持有 `GO` 的小PM 可以讓 Worker 改檔。持有 `GO` 的小PM 送 `DONE` 或 `CANCELLED` 前，自己的變更要已 commit 或經使用者同意清除，讓 `git status --short` 與派工訊息的「既有變更」相同；既有變更不屬於這個 issue，不修改也不 commit。沒有持有 `GO` 就沒有自己的變更，取消時直接送 `CANCELLED`，不必檢查。
 - **整合驗收**：派工訊息有 `模式：整合驗收` 時，進度清單只做第 1、2、8 項，第 3-7 項標為略過，直接驗收並送 `DONE`。發現需要改 code 時，恢復第 3-7 項的一般流程。
-- **GitHub**：更新 issue、留言、開新 issue 由你執行，每次先在本 pane 取得使用者同意。
+- **Issue tracker**：依專案指引更新、留言、建立 issue 或變更狀態，每次寫入前都要在本 pane 取得使用者同意。`DONE` 不自動變更 tracker。repo 內的 tracker 在取得 `GO` 前只把待辦記在外部 spec，持有 `GO` 時才可經同意寫入並納入該次 commit，不碰既有變更基準內的檔案。
 
 用 `herdr agent prompt <大PM pane ID> "<狀態行>"` 回報，只送一行，不附決策、問題內容、review findings 或測試輸出：
 
 ```text
-[#<issue>] <狀態> | pane <自己的 pane ID> | <欄位>
+[<index>] <狀態> | pane <自己的 pane ID> | <欄位>
 ```
 
 | 狀態 | 時機 | 欄位 |
 |---|---|---|
 | `WAITING_USER` | 開始等使用者回覆前；同一階段 (例如多輪 grilling) 只送一次 | `grilling`、`approval` 或 `blocker` |
-| `APPROVED` | 使用者已核准 spec，或重新核准且檔案清單或相依有變 | `檔案：<預計修改的路徑>；相依：<必須先完成的 issue，沒有就寫無>` |
+| `APPROVED` | 使用者已核准 spec，或重新核准且檔案清單或相依有變 | `檔案：<預計修改的路徑>；相依：<必須先完成的個別 index，沒有就寫無>` |
 | `IMPLEMENTING` | 已開 Worker，或 blocker 解除後繼續 | 無 |
 | `DONE` | 最終驗收通過 | commit SHA、測試 `PASS` 或 `FAIL (使用者已接受)` |
-| `IMPACT` | 決定會影響其他 issue；細節寫成說明檔，放在 spec 同目錄 | 受影響的 issue、說明檔路徑 |
+| `IMPACT` | 決定會影響其他 issue；細節寫成說明檔，放在 spec 同目錄 | 受影響的個別 index、說明檔路徑 |
 | `CANCELLED` | 使用者取消這個 issue | 無 |
 
 回報被 `agent_blocked` 拒絕時，表示大PM 正在等使用者：用 `herdr agent wait <大PM pane ID> --until idle --until done` 等待後再送。
