@@ -1,9 +1,9 @@
 ---
 name: team
 description: >-
-  以 Herdr 組建並指揮多 agent 開發團隊 (nexense、claude、gpt 三套編制)，由當前 agent 擔任 PM，
+  以 Herdr 組建並指揮多 agent 開發團隊 (claude、gpt 兩套編制)，由當前 agent 擔任 PM，
   負責撰寫 plan/spec、安排 Reviewer 審查、通過使用者的 Approval Gate 後再開 Worker 派工。
-  僅供手動叫用並附上隊名，例如 Claude Code 用 `/team nexense`，Codex 用 `$team nexense`。
+  僅供手動叫用並附上隊名，例如 Claude Code 用 `/team claude`，Codex 用 `$team gpt`。
 disable-model-invocation: true
 ---
 
@@ -41,11 +41,10 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 | 隊名 | 說明 | PM=Claude | PM=GPT |
 |---|---|---|---|
-| `nexense` | 完整編制：跨廠牌 review、TeamA / TeamB、Helper、Grant-Helper | 可選 | 可選 |
-| `claude` | 簡化版：Claude PM、GPT Reviewer、Claude Worker | 可選 | 不可選 |
-| `gpt` | 簡化版：GPT PM、Claude Reviewer、GPT Worker | 不可選 | 可選 |
+| `claude` | Claude PM、GPT Reviewer、Claude Worker | 可選 | 不可選 |
+| `gpt` | GPT PM、Claude Reviewer、GPT Worker | 不可選 | 可選 |
 
-三套編制中，審 plan/spec 與審程式的 Reviewer，都與被審的 PM 或 Worker 不同廠牌，因為兩個廠牌的盲點不同，跨廠牌審查比同廠牌自審更容易抓到問題。
+兩套編制中，審 plan/spec 與審程式的 Reviewer，都與被審的 PM 或 Worker 不同廠牌，因為兩個廠牌的盲點不同，跨廠牌審查比同廠牌自審更容易抓到問題。
 
 隊名缺少、不認得、或對目前 PM 不可選時：列出上表 (標明哪些不可選及原因)，請使用者重選後停止。不要自動替換成其他隊名。
 
@@ -53,11 +52,11 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 選定團隊後，開任何成員之前讀：
 
-- 團隊編制：[teams/team-nexense.md](teams/team-nexense.md)、[teams/team-claude.md](teams/team-claude.md) 或 [teams/team-gpt.md](teams/team-gpt.md) (只讀選定的那份)
+- 團隊編制：[teams/team-claude.md](teams/team-claude.md) 或 [teams/team-gpt.md](teams/team-gpt.md) (只讀選定的那份)
 - 成員模型：[models.json](models.json)，模型換版時只改那個檔 (團隊檔只留編制與職責)：
-  - `teams.<隊名>.members`：key 是角色名小寫 (同時是 Herdr alias 基底，`thor-2` 查 `members.thor`)；`function` 是功能 (同權限矩陣)，`agent` 是 `herdr agent start --kind` 的值，另有 `model`、`effort` (`null` 表示用本機預設，不帶 effort 參數)。
+  - `teams.<隊名>.members`：key 是角色名小寫 (同時是 Herdr alias 基底，`shifu-2` 查 `members.shifu`)；`function` 是功能 (同權限矩陣)，`agent` 是 `herdr agent start --kind` 的值，另有 `model`、`effort` (`null` 表示用本機預設，不帶 effort 參數)。
   - `teams.<隊名>.pm`：選填，只供當前 PM 參考，不會啟動或切換 PM 模型。
-- 權限矩陣：[references/permission.md](references/permission.md) (三套團隊都適用)
+- 權限矩陣：[references/permission.md](references/permission.md) (兩套團隊都適用)
 - 決定派哪位成員時：[references/model-guide.md](references/model-guide.md)；需要價格、effort、限制與使用者評價等細節時再讀 [references/model-guide-detail.md](references/model-guide-detail.md)
 
 ## 4. 流程
@@ -75,8 +74,8 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
    - Blocker：Worker 回報 blocker 時，PM 先自行查證事實 (讀 code、跑指令)。牽涉 plan 決策時交使用者裁決，把裁決寫進 plan/spec 的 Review 紀錄，再通知 Worker 繼續。
    - Code review 由 PM 發起：Worker 回報完成後，PM 決定用哪個 Reviewer session。
      - 重用 plan review 的 Reviewer：Worker 的 cwd 與 PM 相同、負責 code review 的成員就是 plan Reviewer，且該 session 仍在 (`herdr agent get <alias>` 為 idle 或 done)。Reviewer 保留 plan 的 context，PM 送後續 prompt：任務是 code review，附 Worker 回報的 diff 與驗證證據、ticket 路徑，並帶 `RESULT:` 格式行。
-     - 否則新建 Reviewer session (§5)，第一個 prompt 帶 `RESULT:` 格式行。Worker 在另開的 worktree 時，以 `--add-dir <worktree>` 加入；`--add-dir` 只能在啟動時加，既有 session 看不到新的 worktree。code reviewer 與 plan Reviewer 不同人時 (例如 nexense 的跨廠牌審查) 也要新建。
-     - 新建時 alias 依 §5 往後找序號 (例如 `athena-2`)；重用沿用原 alias。Review 紀錄寫實際 alias，後續輪次才不會送錯 session。
+     - 否則新建 Reviewer session (§5)，第一個 prompt 帶 `RESULT:` 格式行。Worker 在另開的 worktree 時，以 `--add-dir <worktree>` 加入；`--add-dir` 只能在啟動時加，既有 session 看不到新的 worktree。code reviewer 與 plan Reviewer 不同人時也要新建。
+     - 新建時 alias 依 §5 往後找序號 (例如 `hufa-2`)；重用沿用原 alias。Review 紀錄寫實際 alias，後續輪次才不會送錯 session。
    - Code review 比照 review loop：第一輪 `RESULT: CHANGES_REQUESTED` 時，PM 把問題轉給 Worker，Worker 修正後回報 PM，PM 再送同一位 Reviewer 審第二輪；第二輪仍是 `CHANGES_REQUESTED` 就不再送審，列出問題、選項與建議，等使用者裁決。拆成 tickets 時，每張 ticket 各自計算輪數。
 
 ### Approval Gate 範本
@@ -116,7 +115,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 ## 5. 建立成員
 
 1. 準備可用的 shell pane：依 `herdr` skill 的版面規則 `herdr pane split ... --no-focus`，cwd 依「啟動模式」的可寫範圍。
-2. 以 pane ID 啟動 agent。`<alias>` 是 Herdr agent 名稱，須小寫且在執行中的 agents 間唯一：先跑 `herdr agent list`，用角色名的小寫；已有同名就往後找可用序號，例如 `athena`、`thor`、`thor-2`、`shifu`。
+2. 以 pane ID 啟動 agent。`<alias>` 是 Herdr agent 名稱，須小寫且在執行中的 agents 間唯一：先跑 `herdr agent list`，用角色名的小寫；已有同名就往後找可用序號，例如 `hufa`、`shifu`、`shifu-2`。
 
    ```
    herdr agent start <alias> --kind codex --pane <ID> -- -m <model> [-c model_reasoning_effort=<effort>] --sandbox <mode> [--add-dir <worktree>]
@@ -125,8 +124,8 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
    - `--kind`、`<model>`、`<effort>` 取自 [models.json](models.json) 的 `teams.<隊名>.members.<alias 基底>`。effort 為 `null` 就省略，使用本機預設；否則 Codex 帶 `-c model_reasoning_effort=<effort>`、Claude Code 帶 `--effort <effort>`。
    - Claude Code 成員一律在 `--` 之後帶上述 `--settings`，停用 `next-steps` plugin；Codex 成員不需要。
-   - `--sandbox <mode>`、`--permission-mode <mode>`、pane cwd 與 `--add-dir` 依 [references/permission.md](references/permission.md) 的「啟動模式」，按成員的功能選擇。
-3. `herdr pane rename <pane_id> "<角色名> (<功能>) - <工作簡述>"`，例如 `ATHENA (Reviewer) - review plan/spec`。
+   - `--sandbox <mode>`、`--permission-mode <mode>`、pane cwd 與 `--add-dir` 依 [references/permission.md](references/permission.md) 的「啟動模式」。
+3. `herdr pane rename <pane_id> "<角色名> (<功能>) - <工作簡述>"`，例如 `HuFa (Reviewer) - review plan/spec`。
 4. 用 `herdr agent prompt <alias> ...` 送出第一個 prompt，依下方範本填寫，不要省略任何一行。`<PM pane ID>` 是 PM 自己的 `$HERDR_PANE_ID`。
 
    ```text

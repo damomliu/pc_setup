@@ -525,18 +525,15 @@ class BigPmModelsTest(unittest.TestCase):
     def test_every_team_has_default_pm(self):
         """小PM 預設取 pm 的第一個選項；不寫死 model ID，換版時只改 JSON。"""
         teams = self._load("team")["teams"]
-        expected = {"nexense": {"claude", "codex"}, "claude": {"claude"}, "gpt": {"codex"}}
+        expected = {"claude": {"claude"}, "gpt": {"codex"}}
         self.assertEqual({t: set(s.get("pm", {})) for t, s in teams.items()}, expected)
-        # 同一種 agent 在各隊的預設要一致
-        for agent, single in (("claude", "claude"), ("codex", "gpt")):
-            self.assertEqual(teams["nexense"]["pm"][agent][0], teams[single]["pm"][agent][0])
 
 
 class TeamModelsTest(unittest.TestCase):
     """team/models.json 的結構檢查，以及與 teams/team-*.md 的一致性 (SKILL.md 依賴這些欄位)。"""
 
-    TEAMS = ("nexense", "claude", "gpt")
-    FUNCTIONS = ("Reviewer", "Worker", "Helper", "Grant-Helper")
+    TEAMS = ("claude", "gpt")
+    FUNCTIONS = ("Reviewer", "Worker")
 
     def setUp(self):
         import json

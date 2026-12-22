@@ -1,6 +1,6 @@
 # TEAM GPT
 
-Team Nexense 的 GPT PM 簡化版。成員的 agent / model / effort 見 [../models.json](../models.json) 的 `teams.gpt`，key 為角色名小寫。
+成員的 agent / model / effort 見 [../models.json](../models.json) 的 `teams.gpt`，key 為角色名小寫。
 
 ## 團隊成員
 

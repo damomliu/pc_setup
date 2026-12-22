@@ -123,11 +123,11 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
 |---|---|
 | issue | 每個 issue 一位小PM；很小且相關的可合併 |
 | 初步順序 | 附一句理由 |
-| 隊伍 | `nexense`、`claude` 或 `gpt` |
+| 隊伍 | `claude` 或 `gpt` |
 | 小PM 模型 | 完整 model ID 與 effort，預設取自 `team` skill 的 `models.json` (與本 skill 同層的 `../team/models.json`) 的 `teams.<隊名>.pm`，有多個選項時取第一個 |
 | worktree | 預設共用目前的 worktree，實作依序進行；檔案不重疊且使用者想加速時，才建議各用獨立 worktree |
 
-小PM 的 agent kind：`claude` 隊用 Claude Code，`gpt` 隊用 Codex，`nexense` 兩者皆可。
+小PM 的 agent kind：`claude` 隊用 Claude Code，`gpt` 隊用 Codex。
 
 每次都用文字列出以下選項，沒派過 HERMES 時也一樣：
 
@@ -148,7 +148,7 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
    ```
 
    effort 為 `null` 就省略該參數。
-3. `herdr pane rename <pane_id> "<PM 名稱> (小PM) - #<issue> <工作簡述>"`，例如 `ZMen (小PM) - #612 R1 TCP recovery`。PM 名稱依隊伍：`nexense` 是 `ODIN`、`claude` 是 `ZMen`、`gpt` 是 `SOLAR`。使用者靠這個標籤找到要回覆的 pane。
+3. `herdr pane rename <pane_id> "<PM 名稱> (小PM) - #<issue> <工作簡述>"`，例如 `ZMen (小PM) - #612 R1 TCP recovery`。PM 名稱依隊伍：`claude` 是 `ZMen`、`gpt` 是 `SOLAR`。使用者靠這個標籤找到要回覆的 pane。
 4. 用 `herdr agent prompt <alias> ...` 送出。第一行必須是叫用 `team` 的指令 (Claude Code 用 `/team <隊名>`，Codex 用 `$team <隊名>`)，放在別處不會載入 skill：
 
    ```text

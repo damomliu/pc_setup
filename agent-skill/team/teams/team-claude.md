@@ -1,6 +1,6 @@
 # TEAM Claude
 
-Team Nexense 的 Claude PM 簡化版。成員的 agent / model / effort 見 [../models.json](../models.json) 的 `teams.claude`，key 為角色名小寫。
+成員的 agent / model / effort 見 [../models.json](../models.json) 的 `teams.claude`，key 為角色名小寫。
 
 ## 團隊成員
 
