@@ -137,14 +137,12 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 - Prefix：`Ctrl+B` 與 `Cmd+B` 都可以用。`Cmd+B` 是 iTerm2 profile 送出的 `0x02`，Herdr config 仍是 `ctrl+b`。
 - iTerm2 profile 的 Option 維持 Normal（不設成 Esc+），Option 組合改由 Keyboard Map 逐一送出 escape sequence（`Opt+方向鍵` → `ESC[1;3x`、`Opt+Shift` → `1;4`、`Cmd+Opt` → `1;7`、`Cmd+Opt+Shift` → `1;8`、`Opt+Z` → `ESC z`）；要新增 Option 快速鍵時，必須在 profile 補上對應的映射。
 - 避開 `Ctrl+方向鍵`：這是 macOS Spaces／Mission Control 的快速鍵。
-- File Viewer renderer：`brew install glow bat`；`git-delta` 在 macOS 14 的 Homebrew 需從原始碼編譯（z3 編譯失敗），改下載 [GitHub release](https://github.com/dandavison/delta/releases) 的 `delta-<ver>-aarch64-apple-darwin.tar.gz`，將 `delta` 複製到 `~/.local/bin/`。
-- iTerm2 直接執行 profile 的 Command 時不經過 shell，herdr server 的 PATH 只有 `/usr/bin:/bin:/usr/sbin:/sbin`，File Viewer 會回報三個 renderer 都 not found。因此 profile 的 Command 為 `/bin/zsh -lic 'exec /Users/yuenlungliu/.local/bin/herdr'`，由 login + interactive zsh 讀入 `~/.zprofile`（Homebrew）與 `~/.zshrc`（`~/.local/bin`）。
+- iTerm2 直接執行 profile 的 Command 時不經過 shell，herdr server 的 PATH 只有 `/usr/bin:/bin:/usr/sbin:/sbin`，Yazi 使用的 Glow 等工具可能不在 PATH。因此 profile 的 Command 為 `/bin/zsh -lic 'exec /Users/yuenlungliu/.local/bin/herdr'`，由 login + interactive zsh 讀入 `~/.zprofile`（Homebrew）與 `~/.zshrc`（`~/.local/bin`）。
 - 修改 Command 後需重啟 herdr server 才會用新的 PATH：在非 herdr 的終端機執行 `herdr server stop`（會關閉所有 pane 與 agent），再開新的 `Herdr` profile 視窗；以 `ps eww -p $(pgrep -f "herdr server") | tr ' ' '\n' | grep ^PATH=` 確認含 `/opt/homebrew/bin`。
-- File Viewer 使用共用設定，將 `editor = "vi"` 合併到 `~/.config/herdr/plugins/config/herdr-file-viewer/config.toml`，按 `e` 可用 `vi` 開啟檔案。若 File Viewer 回報 renderer not found，先檢查 server 的 PATH。[File Viewer 設定](config/herdr-file-viewer.toml)
 - `Prefix, U` 開啟 Claude／Codex 用量 popup。將 [herdr-usage.py](src/herdr-usage.py) 複製到 `~/.config/herdr/`，合併 macOS 設定中的 `prefix+u`，並在本機安裝 `quota-cli`。[安裝方式](#quota-cli)
 - `Prefix, Shift+O` 關閉目前 tab 的其他 panes。將 [herdr-close-other-panes.py](src/herdr-close-other-panes.py) 複製到 `~/.config/herdr/`，合併 macOS 設定中的 `prefix+shift+o`。
 - `Prefix, Y`、`Prefix, Shift+Y`（[Yazi](#yazi)）與 `Prefix, T`（[Git Graph](#git-graph)）：
-  - 安裝：`brew install yazi`（含 `ya`）；ggt 下載 [release](https://github.com/allient/git-graph-tui/releases) 的 `git-graph-tui-aarch64-apple-darwin.tar.xz`（驗 sha256），將 `ggt` 放到 `~/.cargo/bin`；再執行 `herdr plugin install allient/git-graph-tui/integrations/herdr --yes`。Glow 已由前述 `brew install glow` 提供。
+  - 安裝：`brew install yazi`（含 `ya`）；ggt 下載 [release](https://github.com/allient/git-graph-tui/releases) 的 `git-graph-tui-aarch64-apple-darwin.tar.xz`（驗 sha256），將 `ggt` 放到 `~/.cargo/bin`；再執行 `herdr plugin install allient/git-graph-tui/integrations/herdr --yes`。Glow 使用 `brew install glow` 安裝。
   - helper：將 [herdr-yazi.py](src/herdr-yazi.py)、[herdr-git-graph.py](src/herdr-git-graph.py)、[herdr_ssh_remote.py](src/herdr_ssh_remote.py)、[herdr_recording.py](src/herdr_recording.py) 複製到 `~/.config/herdr/`，由 `/usr/bin/python3` 執行（3.9 可用）。沒有 `recording-lock-path` 時 `herdr_recording.py` 視為未錄影。
   - 設定：[yazi.toml](config/yazi.toml)、[keymap.toml](config/keymap.toml)、[render-markdown.yazi](config/yazi-plugins/render-markdown.yazi/) 複製到 `~/.config/yazi/`（plugin 放 `plugins/`）；[git-graph-tui.toml](config/git-graph-tui.toml) 複製到 `~/.config/git-graph-tui/config.toml`。三個 command 合併自 macOS 設定。
 
@@ -152,13 +150,6 @@ WSL 使用 [herdr-list-ids.py](src/herdr-list-ids.py), 複製至 `~/.config/herd
 
 - Auto Title (`kryptamine/herdr-auto-title`)
   - repo 副本: [herdr-auto-title.env](config/herdr-auto-title.env), 複製至 Windows `%USERPROFILE%\.config\herdr-auto-title\config.env`, WSL `~/.config/herdr-auto-title/config.env`
-- File Viewer (`smarzban/herdr-file-viewer`)
-  - 快速鍵: `Ctrl+B, F` 以 split 開啟, `Ctrl+B, Shift+F` 以 tab 開啟
-  - repo 副本: [herdr-file-viewer.toml](config/herdr-file-viewer.toml), 複製至 `herdr plugin config-dir herdr-file-viewer` 下的 `config.toml`
-  - 編輯器: config.toml 的 `editor = "vi"`, 在 File Viewer 按 `e` 開啟(Win/WSL 皆需 `vi` 在 PATH)
-  - `glow` (Markdown renderer)
-  - `delta` (Diff renderer)
-  - `bat` (Syntax renderer)
 
 ### Git Graph
 
@@ -188,7 +179,7 @@ Git Graph 與 [Yazi 新 tab](#yazi) 平時會自動切到新 tab. WSL Local 或 
 - 開啟前先以 `ssh -o BatchMode=yes` 探測遠端起點與工具路徑 (`PATH`, `~/.local/bin`, `~/.cargo/bin`); 遠端沒有 yazi 時顯示訊息, 不開 pane. 遠端需為 Linux/POSIX `sh`, 並以 key 認證.
 - host 使用 `~/.ssh/config` 的 alias, 只取 ssh 參數中的 host, 不帶 `-p`/`-i` 等選項; 不支援含 `RemoteCommand` 的 alias.
 - 遠端 yazi 使用遠端自己的設定, 下列 `e`/`o`/`Enter` 與 repo 的 yazi 設定只套用本機 Yazi.
-- 遠端大型 repo 使用 File Viewer 會很慢, 改用 Yazi 預設設定, 避免安裝會執行 git status 的外掛.
+- 遠端大型 repo 建議使用 Yazi 預設設定, 避免安裝會執行 git status 的外掛.
 - `e` 在同一 pane 用 `EDITOR` 編輯選取檔案或游標所在檔案. Windows 與 WSL 在 `EDITOR` 為空時都用 `vim`.
 - `o` 直接用 Glow 閱讀 `.md` 或 `.markdown`. 多選時讀第一個選取項目. Windows 使用 Git for Windows 隨附的 `less.exe` 翻頁, WSL 使用 Glow TUI. 在 renderer 按 `q` 回到 Yazi.
 - `Enter` 仍照 [yazi.toml](config/yazi.toml) 的 opener 開啟檔案. 文字檔在 Windows 用 `vim`, 在 WSL 用 `$EDITOR` (未設定時用 `vi`). `O` 開啟 Open with, Windows 可選 `code`, `Esc` 取消選單.
