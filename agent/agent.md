@@ -175,9 +175,9 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   - 沒有 tracker 時才由 ZEUS 依輸入分配 `I1`、`I2` 等 index，只限該批次。恢復時沿用，併入時續編，新批次重新開始。
   - 正本：[agent-skill/big-pm/](../agent-skill/big-pm/SKILL.md)；小PM 端規則在 team `SKILL.md` §6；佈署與測試同 team
   - Code-Explorer 模型在 [models.json](../agent-skill/big-pm/models.json)；小PM 預設模型在 team 的 `models.json` 各隊 `pm`
-- review-pal（本機 global skill，manual only）：`team` 的精簡版，不分 PM/Worker；當前 agent 是 Engineer，自己做 plan 與實作，用 Herdr 開一位或多位 Reviewer 先審 plan (`APPROVE-PLAN`)、實作後再審實作 (`APPROVE-IMPLEMENT`)；`/review-pal [<key>[/effort] ...]`（Claude）、`$review-pal [<key>[/effort] ...]`（Codex），不帶引數開一位跨廠牌 Reviewer
+- review-pal (本機 global skill，manual only): `team` 的精簡版，不分 PM/Worker；當前 agent 是 Engineer，自己做 plan 與實作，用 Herdr 開一位或多位 Reviewer 先審 plan (`APPROVE-PLAN`)、實作後再審實作 (`APPROVE-IMPLEMENT`)；`/review-pal [<alias 或 model>[/effort] ...]` (Claude)、`$review-pal [<alias 或 model>[/effort] ...]` (Codex)，不帶引數開一位跨廠牌 Reviewer
   - 正本：[agent-skill/review-pal/](../agent-skill/review-pal/SKILL.md)；佈署與測試同 team
-  - key 與模型的對照在 [models.json](../agent-skill/review-pal/models.json)（`sol`、`astra`、`opus`、`fable`、`sonnet`），模型換版只改這個檔
+  - alias 與模型的對照在 [models.json](../agent-skill/review-pal/models.json) (`sol`、`astra`、`opus`、`fable`、`sonnet`)，alias 的模型換版只改這個檔。也接受完整 `gpt-*`、`claude-*` model (包含未登錄版本)，例如 `gpt-<version>-sol`；已登錄 model 沿用 JSON 預設，未登錄 model 未指定 effort 時使用本機預設，`/effort` 一律覆寫。
 
 - skill-review (本機 global skill, manual only): 依最新 Anthropic best practices 與 skill-creator 靜態審查 skill, 只回報附位置、影響、依據與修正建議的 findings, 不修改或執行目標。
   - 呼叫: `/skill-review [名稱或路徑]` (Claude)、`$skill-review [名稱或路徑]` (Codex); 省略目標時從前後文判定, 不明確則詢問。
