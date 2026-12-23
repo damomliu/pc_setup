@@ -38,7 +38,7 @@
 | Claude | `claude-opus-5-6` | Opus 5.5 後繼；官方目前的預設推薦 | - | $4 / $20 | low–max（medium） | 1M / 128K |
 | GPT | `gpt-6.2-sol` | 6.1 Sol 後繼；官方目前的日常主力 | 不好用 | $2 / $10 | low–max（未查到；官方建議 medium 起始），無 none | 1.05M / 128K |
 
-**前一版**（不在主表，但 [../models.json](../models.json) 仍有成員使用）
+**前一版**（不在主表，[../models.json](../models.json) 已不再使用，保留供對照）
 
 | 家族 | API ID | 接替版本 | 價格 in / out（USD / MTok） | Effort 範圍（API 預設） | Context / Max out |
 |---|---|---|---|---|---|

@@ -8,7 +8,8 @@
   - 負責製定 plan/spec 及掌握進度
 - `HALLEY (Reviewer)`
   - 負責 review SOLAR 的 plan/spec
-  - 負責 review JUPITER、SATURN、LUNA 的程式
+  - 負責 review JUPITER、SATURN、TERRA、LUNA 的程式
 - `JUPITER (Worker)` - 實作程式
 - `SATURN (Worker)` - 實作程式
+- `TERRA (Worker)` - 實作程式
 - `LUNA (Worker)` - 實作程式
