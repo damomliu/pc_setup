@@ -165,6 +165,7 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   - Codex：`~/.agents/skills/diagram-design/agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只能 `$diagram-design` 叫用；skills 重裝會清掉此檔，`update-core.ps1` / `update.sh` 在 `npx skills update` 後補回
 - team（本機 global skill，manual only）：以 Herdr 組建多 agent 團隊，當前 agent 為 PM；`/team claude`（Claude）、`$team gpt`（Codex）
   - 正本：[agent-skill/team/](../agent-skill/team/SKILL.md)
+  - PM 是 Claude Code 時自動開啟 Remote Control (做法見 [remote-control.md](../agent-skill/team/references/remote-control.md))；Codex 與成員不開，全域 `remoteControlAtStartup` 維持 `false`
   - 成員模型在 [models.json](../agent-skill/team/models.json)（依隊名分 `claude`、`gpt`），模型換版只改這個檔
   - 佈署：`python agent-skill/sync.py --check` / `--push`，把 `team`、`big-pm`、`review-pal`、`skill-review` 四個 skill 各自 mirror 到 `~/.claude/skills/<skill>` 與 `~/.agents/skills/<skill>`（複製，不用 symlink）；Windows 執行時一併處理 WSL（`--distro`、`--win-only`），WSL 只處理本機
   - Manual only 設定跟著 skill：`SKILL.md` frontmatter `disable-model-invocation: true`、`agents/openai.yaml` `policy.allow_implicit_invocation: false`
@@ -174,6 +175,7 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   - 優先依 repo 的 `AGENTS.md` / `CLAUDE.md` 指定的 issue tracker，未指定才找 `docs/agents/issue-tracker.md` 或 `doc/agents/issue-tracker.md`。有 tracker 就用原生 index，例如 GitHub `/big-pm #612 #616`、Local Markdown `$big-pm changes/login/issues/01-auth.md` (以 `01` 溝通，跨 feature 重號用原路徑消歧)、Asana 主 tracker 使用其指定的 task identifier。
   - 沒有 tracker 時才由 ZEUS 依輸入分配 `I1`、`I2` 等 index，只限該批次。恢復時沿用，併入時續編，新批次重新開始。
   - 正本：[agent-skill/big-pm/](../agent-skill/big-pm/SKILL.md)；小PM 端規則在 team `SKILL.md` §6；佈署與測試同 team
+  - Claude Code 的大PM 與小PM 都會開啟 Remote Control：大PM 沿用 team 的做法，小PM 以 `--remote-control "<pane 標籤>"` 啟動
   - Code-Explorer 模型在 [models.json](../agent-skill/big-pm/models.json)；小PM 預設模型在 team 的 `models.json` 各隊 `pm`
 - review-pal (本機 global skill，manual only): `team` 的精簡版，不分 PM/Worker；當前 agent 是 Engineer，自己做 plan 與實作，用 Herdr 開一位或多位 Reviewer 先審 plan (`APPROVE-PLAN`)、實作後再審實作 (`APPROVE-IMPLEMENT`)；`/review-pal [<alias 或 model>[/effort] ...]` (Claude)、`$review-pal [<alias 或 model>[/effort] ...]` (Codex)，不帶引數開一位跨廠牌 Reviewer
   - 正本：[agent-skill/review-pal/](../agent-skill/review-pal/SKILL.md)；佈署與測試同 team

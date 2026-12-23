@@ -61,7 +61,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 ## 4. 流程
 
-用 `herdr pane rename` 把自己的 pane 標成 `<PM 名稱> (PM) - <工作簡述>`，然後依序執行。**使用者核准前，不開 Worker、不派工、不改 code。**
+用 `herdr pane rename` 把自己的 pane 標成 `<PM 名稱> (PM) - <工作簡述>`；你是 Claude Code 時，再依 [references/remote-control.md](references/remote-control.md) 為自己開啟 Remote Control (Codex 略過，成員不開)。然後依序執行。**使用者核准前，不開 Worker、不派工、不改 code。**
 
 1. 撰寫 plan/spec。
 2. Review loop：開團隊檔指定的 Reviewer 審 plan/spec，要求最後一行回覆 `VERDICT: APPROVE-PLAN` 或 `VERDICT: CHANGES_REQUESTED`。
@@ -150,6 +150,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 - **內容留在自己的 pane**：grilling、Approval Gate、blocker 裁決都直接問使用者，不請大PM 轉達。只有使用者在本 pane 的明確核准才算數。
 - **任務識別**：依派工的 tracker 指引和原始 reference 讀取完整 issue。沿用大PM 指定的 `<index>` (如 `#612`、`01`、原始路徑、Asana GID 或無 tracker 時的 `I1`)，合併派工保留整組寫法如 `#616+#618`。整合驗收用角色名 `integration`。只接受對應本組的 `[ZEUS] GO <index> | HEAD <SHA>`。
 - **pane 標籤**：自己的 pane 維持大PM 設好的 `<PM 名稱> (小PM) - <index> <工作簡述>`，不改成 `(PM)`。成員的標籤在工作簡述前加上 index，例如 `HuFa (Reviewer) - 01 review spec`。
+- **Remote Control**：略過 §4 的開啟步驟，大PM 啟動 Claude Code 小PM 時已帶 `--remote-control`。
 - **spec**：寫到派工訊息指定的路徑，不放在 repo 內。另加一段「呼叫端與讀取端」，列出每個受影響的呼叫端、回傳值或資料格式的讀取端 (檔案與行號)，以及缺值時的行為；並要求 Reviewer 自行搜尋一次，核對有無遺漏。大PM 不會再查這一項。
 - **等 `GO` 才開 Worker**：使用者核准後送 `APPROVED`，等大PM 回 `GO`。收到後先確認 `HEAD` 與訊息相同，再核對 spec 是否仍適用；需要改 spec 就重新取得使用者核准。檔案清單與相依都不變時 `GO` 仍有效；任一有變時停止實作、重送 `APPROVED`，等新的 `GO` 才繼續，因為大PM 要重新比對順序。實作途中改 spec 也一樣。
 - **獨立 worktree 的相依**：收到 `[ZEUS] DEPENDENCY <index> | SHA <SHA>` 後，確認該 commit 是否已納入自己的 worktree；尚未納入就在本 pane 取得使用者同意後合併。合併有衝突時不自行解決，也不提前開 Worker：保留現場，送 `WAITING_USER | blocker`，由使用者在本 pane 解決衝突或裁決其他做法。核對 spec 仍適用後，重送 `相依：無` 的 `APPROVED`，再等 `GO`；還有其他相依就列出剩下的。

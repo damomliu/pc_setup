@@ -58,6 +58,7 @@ disable-model-invocation: true
 - 用當前 shell 的語法確認環境變數 `HERDR_ENV` 等於 `1`：POSIX shell `test "${HERDR_ENV:-}" = 1`，PowerShell `$env:HERDR_ENV -eq '1'`。不成立就告知使用者「不在 Herdr 內，無法派出小PM」並停止。
 - issue：`$ARGUMENTS` (Codex 不會代入此值，改讀使用者訊息中 `$big-pm` 後的文字)。沒有 issue 就請使用者提供後停止。
 - 把自己的 pane 改名：`herdr pane rename "$HERDR_PANE_ID" "ZEUS (大PM) - <工作簡述>"` (PowerShell 用 `$env:HERDR_PANE_ID`)。
+- 你是 Claude Code 時，依 `team` skill 的 [remote-control.md](../team/references/remote-control.md) 為自己開啟 Remote Control；Codex 略過。
 - HERMES 與小PM 的 pane 都要和你在同一個 OS 環境 (同為 Windows 或同為 WSL)，狀態目錄的絕對路徑才對每個 pane 都有效；agent kind 仍依隊伍決定。
 - 建立新進度檔時，記下 `git status --short` 的輸出作為「既有變更基準」。之後說的 worktree 乾淨，是指輸出與基準相同；基準內的檔案不屬於任何 issue，不要求清掉。
 - 進度檔已存在時，先看步驟 8 是否已勾選：已結案就把舊檔改名為 `<repo>-<branch>.<日期時間>.md`，另建新檔；未結案就讀回並從中斷處接續，沿用檔內的既有變更基準，不重新記錄。未結案但這次指定的 issue 與檔內不同時，先問使用者要併入或另開。自己的 pane ID 與先前不同時，送 `[ZEUS] PANE <新 pane ID>` 通知各小PM (格式見 §5)。
@@ -155,10 +156,10 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
 
    ```
    herdr agent start <alias> --kind codex --pane <ID> -- -m <model> [-c model_reasoning_effort=<effort>] --sandbox workspace-write --add-dir <狀態目錄>
-   herdr agent start <alias> --kind claude --pane <ID> -- --model <model> [--effort <effort>] --permission-mode auto --add-dir <狀態目錄>
+   herdr agent start <alias> --kind claude --pane <ID> -- --remote-control "<pane 標籤>" --model <model> [--effort <effort>] --permission-mode auto --add-dir <狀態目錄>
    ```
 
-   effort 為 `null` 就省略該參數。
+   effort 為 `null` 就省略該參數。`<pane 標籤>` 與步驟 3 的相同；`--remote-control` 讓使用者能從手機或瀏覽器回覆小PM，只用於 Claude Code 小PM，HERMES 不帶。
 3. `herdr pane rename <pane_id> "<PM 名稱> (小PM) - <index> <工作簡述>"`，例如 `ZMen (小PM) - #612 R1 TCP recovery`。PM 名稱依隊伍：`claude` 是 `ZMen`、`gpt` 是 `SOLAR`。使用者靠這個標籤找到要回覆的 pane。
 4. 用 `herdr agent prompt <alias> ...` 送出。第一行必須是叫用 `team` 的指令 (Claude Code 用 `/team <隊名>`，Codex 用 `$team <隊名>`)，放在別處不會載入 skill：
 
