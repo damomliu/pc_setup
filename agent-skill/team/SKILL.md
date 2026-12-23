@@ -153,6 +153,8 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 - **spec**：寫到派工訊息指定的路徑，不放在 repo 內。另加一段「呼叫端與讀取端」，列出每個受影響的呼叫端、回傳值或資料格式的讀取端 (檔案與行號)，以及缺值時的行為；並要求 Reviewer 自行搜尋一次，核對有無遺漏。大PM 不會再查這一項。
 - **等 `GO` 才開 Worker**：使用者核准後送 `APPROVED`，等大PM 回 `GO`。收到後先確認 `HEAD` 與訊息相同，再核對 spec 是否仍適用；需要改 spec 就重新取得使用者核准。檔案清單與相依都不變時 `GO` 仍有效；任一有變時停止實作、重送 `APPROVED`，等新的 `GO` 才繼續，因為大PM 要重新比對順序。實作途中改 spec 也一樣。
 - **獨立 worktree 的相依**：收到 `[ZEUS] DEPENDENCY <index> | SHA <SHA>` 後，確認該 commit 是否已納入自己的 worktree；尚未納入就在本 pane 取得使用者同意後合併。合併有衝突時不自行解決，也不提前開 Worker：保留現場，送 `WAITING_USER | blocker`，由使用者在本 pane 解決衝突或裁決其他做法。核對 spec 仍適用後，重送 `相依：無` 的 `APPROVED`，再等 `GO`；還有其他相依就列出剩下的。
+- **IMPACT**：收到 `[ZEUS] IMPACT <來源 index> | <說明檔路徑>` 後讀說明檔，在本 pane 請使用者裁決是否影響自己的 spec。需要改 spec 就重新取得使用者核准；檔案清單或相依有變時，依上方規則重送 `APPROVED`。
+- **大PM 換 pane**：收到 `[ZEUS] PANE <新 pane ID>` 後，之後的狀態行都改送新的 pane ID。
 - **共用 worktree**：同一時間只有持有 `GO` 的小PM 可以讓 Worker 改檔。持有 `GO` 的小PM 送 `DONE` 或 `CANCELLED` 前，自己的變更要已 commit 或經使用者同意清除，讓 `git status --short` 與派工訊息的「既有變更」相同；既有變更不屬於這個 issue，不修改也不 commit。沒有持有 `GO` 就沒有自己的變更，取消時直接送 `CANCELLED`，不必檢查。
 - **整合驗收**：派工訊息有 `模式：整合驗收` 時，進度清單只做第 1、2、8 項，第 3-7 項標為略過，直接驗收並送 `DONE`。發現需要改 code 時，恢復第 3-7 項的一般流程。
 - **Issue tracker**：依專案指引更新、留言、建立 issue 或變更狀態，每次寫入前都要在本 pane 取得使用者同意。`DONE` 不自動變更 tracker。repo 內的 tracker 在取得 `GO` 前只把待辦記在外部 spec，持有 `GO` 時才可經同意寫入並納入該次 commit，不碰既有變更基準內的檔案。
