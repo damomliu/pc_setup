@@ -163,27 +163,13 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   `npx skills add cathrynlavery/diagram-design --skill diagram-design -g -a claude-code -a codex -y`
   - Claude：`claude-settings.json` 的 `skillOverrides` 設 `user-invocable-only`，description 不進 context，只能 `/diagram-design` 叫用
   - Codex：`~/.agents/skills/diagram-design/agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只能 `$diagram-design` 叫用；skills 重裝會清掉此檔，`update-core.ps1` / `update.sh` 在 `npx skills update` 後補回
-- team（本機 global skill，manual only）：以 Herdr 組建多 agent 團隊，當前 agent 為 PM；`/team claude`（Claude）、`$team gpt`（Codex）
-  - 正本：[agent-skill/team/](../agent-skill/team/SKILL.md)
-  - PM 是 Claude Code 時自動開啟 Remote Control (做法見 [remote-control.md](../agent-skill/team/references/remote-control.md))；Codex 與成員不開，全域 `remoteControlAtStartup` 維持 `false`
-  - 成員模型在 [models.json](../agent-skill/team/models.json)（依隊名分 `claude`、`gpt`），模型換版只改這個檔
-  - 佈署：`python agent-skill/sync.py --check` / `--push`，把 `team`、`big-pm`、`review-pal`、`skill-review` 四個 skill 各自 mirror 到 `~/.claude/skills/<skill>` 與 `~/.agents/skills/<skill>`（複製，不用 symlink）；Windows 執行時一併處理 WSL（`--distro`、`--win-only`），WSL 只處理本機
-  - Manual only 設定跟著 skill：`SKILL.md` frontmatter `disable-model-invocation: true`、`agents/openai.yaml` `policy.allow_implicit_invocation: false`
-  - `/team <隊名>` 要單獨下（或作為該 session 第一個 slash command），不能當成其他 slash command 的引數：`/grill-me #591 /team claude` 不會載入 team，PM 讀不到 `models.json`，會用本機預設模型開成員；要搭配 grilling 時先 `/team claude`，再於同一 session 下 `/grill-me ...`
-  - 測試：`python agent-skill/test_sync.py`
-- big-pm（本機 global skill，manual only）：同時推進多個 issue；當前 agent 是 `ZEUS (大PM)`，只排順序、派小PM、追蹤狀態，不讀 spec / code / diff；每位小PM 各自跑 `team`，核准與討論都在小PM 的 pane；`/big-pm <issue ...>`（Claude）、`$big-pm <issue ...>`（Codex）
-  - 優先依 repo 的 `AGENTS.md` / `CLAUDE.md` 指定的 issue tracker，未指定才找 `docs/agents/issue-tracker.md` 或 `doc/agents/issue-tracker.md`。有 tracker 就用原生 index，例如 GitHub `/big-pm #612 #616`、Local Markdown `$big-pm changes/login/issues/01-auth.md` (以 `01` 溝通，跨 feature 重號用原路徑消歧)、Asana 主 tracker 使用其指定的 task identifier。
-  - 沒有 tracker 時才由 ZEUS 依輸入分配 `I1`、`I2` 等 index，只限該批次。恢復時沿用，併入時續編，新批次重新開始。
-  - 正本：[agent-skill/big-pm/](../agent-skill/big-pm/SKILL.md)；小PM 端規則在 team `SKILL.md` §6；佈署與測試同 team
-  - Claude Code 的大PM 與小PM 都會開啟 Remote Control：大PM 沿用 team 的做法，小PM 以 `--remote-control "<pane 標籤>"` 啟動
-  - Code-Explorer 模型在 [models.json](../agent-skill/big-pm/models.json)；小PM 預設模型在 team 的 `models.json` 各隊 `pm`
-- review-pal (本機 global skill，manual only): `team` 的精簡版，不分 PM/Worker；當前 agent 是 Engineer，自己做 plan 與實作，用 Herdr 開一位或多位 Reviewer 先審 plan (`APPROVE-PLAN`)、實作後再審實作 (`APPROVE-IMPLEMENT`)；`/review-pal [<alias 或 model>[/effort] ...]` (Claude)、`$review-pal [<alias 或 model>[/effort] ...]` (Codex)，不帶引數開一位跨廠牌 Reviewer
-  - 正本：[agent-skill/review-pal/](../agent-skill/review-pal/SKILL.md)；佈署與測試同 team
-  - alias 與模型的對照在 [models.json](../agent-skill/review-pal/models.json) (`sol`、`astra`、`opus`、`fable`、`sonnet`)，alias 的模型換版只改這個檔。也接受完整 `gpt-*`、`claude-*` model (包含未登錄版本)，例如 `gpt-<version>-sol`；已登錄 model 沿用 JSON 預設，未登錄 model 未指定 effort 時使用本機預設，`/effort` 一律覆寫。
-
-- skill-review (本機 global skill, manual only): 依最新 Anthropic best practices 與 skill-creator 靜態審查 skill, 只回報附位置、影響、依據與修正建議的 findings, 不修改或執行目標。
-  - 呼叫: `/skill-review [名稱或路徑]` (Claude)、`$skill-review [名稱或路徑]` (Codex); 省略目標時從前後文判定, 不明確則詢問。
-  - 正本: [agent-skill/skill-review/](../agent-skill/skill-review/SKILL.md); 佈署與同步測試同 team。技能驗收只做文件檢查, 不執行 prompt eval。
+- 自製 skills (正本在 [agent-skill/](../agent-skill/), 皆為 global、manual only; 細節見各 `SKILL.md`)
+  - [team](../agent-skill/team/SKILL.md): 以 Herdr 組建多 agent 團隊, 當前 agent 為 PM
+  - [big-pm](../agent-skill/big-pm/SKILL.md): 同時推進多個 issue, 每個 issue 派一位小PM 跑 `team`
+  - [review-pal](../agent-skill/review-pal/SKILL.md): 當前 agent 實作, 另開 Reviewer 審 plan 與實作
+  - [skill-review](../agent-skill/skill-review/SKILL.md): 靜態審查 skill, 只回報 findings
+  - 佈署: `python agent-skill/sync.py --check` / `--push` (用法見檔頭); 測試: `python agent-skill/test_sync.py`
+  - 注意: `/team <隊名>` 要單獨下, 不能當其他 slash command 的引數 (例如 `/grill-me #591 /team claude` 不會載入 team); 要搭配時先下 `/team claude`, 再下 `/grill-me ...`
 
 ## Project 初始化慣例
 
