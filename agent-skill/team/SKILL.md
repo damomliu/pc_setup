@@ -55,7 +55,6 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 - 團隊編制：[teams/team-claude.md](teams/team-claude.md) 或 [teams/team-gpt.md](teams/team-gpt.md) (只讀選定的那份)
 - 成員模型：[models.json](models.json)，模型換版時只改那個檔 (團隊檔只留編制與職責)：
   - `teams.<隊名>.members`：key 是角色名小寫 (同時是 Herdr alias 基底，`shifu-2` 查 `members.shifu`)；`function` 是功能 (同權限矩陣)，`agent` 是 `herdr agent start --kind` 的值，另有 `model`、`effort` (`null` 表示用本機預設，不帶 effort 參數)。
-  - `teams.<隊名>.pm`：選填，只供當前 PM 參考，不會啟動或切換 PM 模型。
 - 權限矩陣：[references/permission.md](references/permission.md) (兩套團隊都適用)
 - 決定派哪位成員時：[references/model-guide.md](references/model-guide.md)；需要價格、effort、限制與使用者評價等細節時再讀 [references/model-guide-detail.md](references/model-guide-detail.md)
 

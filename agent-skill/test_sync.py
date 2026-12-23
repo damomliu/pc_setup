@@ -508,7 +508,7 @@ class ReviewPalModelsTest(unittest.TestCase):
 
 
 class BigPmModelsTest(unittest.TestCase):
-    """big-pm/models.json 的結構檢查，以及派工預設依賴的 team/models.json pm 欄位。"""
+    """big-pm/models.json 的結構檢查，以及小PM 預設與 team 隊名的一致性。"""
 
     def _load(self, skill):
         import json
@@ -523,10 +523,14 @@ class BigPmModelsTest(unittest.TestCase):
                 self.assertTrue(m["effort"] and isinstance(m["effort"], str))
 
     def test_every_team_has_default_pm(self):
-        """小PM 預設取 pm 的第一個選項；不寫死 model ID，換版時只改 JSON。"""
-        teams = self._load("team")["teams"]
-        expected = {"claude": {"claude"}, "gpt": {"codex"}}
-        self.assertEqual({t: set(s.get("pm", {})) for t, s in teams.items()}, expected)
+        """每個 team 隊名都有小PM 預設；不寫死 model ID，換版時只改 JSON。"""
+        pm = self._load("big-pm")["pm"]
+        self.assertEqual(set(pm), set(self._load("team")["teams"]))
+        self.assertEqual({t: m["agent"] for t, m in pm.items()}, {"claude": "claude", "gpt": "codex"})
+        for team, m in pm.items():
+            with self.subTest(team=team):
+                self.assertTrue(m["model"] and isinstance(m["model"], str))
+                self.assertTrue(m["effort"] is None or (isinstance(m["effort"], str) and m["effort"]))
 
 
 class TeamModelsTest(unittest.TestCase):
@@ -558,17 +562,10 @@ class TeamModelsTest(unittest.TestCase):
                     self.assertTrue(m["model"])
                     self._check_effort(m["effort"])
 
-    def test_pm_fields(self):
+    def test_team_only_has_members(self):
+        """小PM 模型由 big-pm/models.json 管理，不放在 team。"""
         for team, spec in self.data["teams"].items():
-            pm = spec.get("pm", {})
-            self.assertLessEqual(set(pm), {"claude", "codex"}, team)
-            for agent, options in pm.items():
-                with self.subTest(team=team, agent=agent):
-                    self.assertTrue(options)
-                    for o in options:
-                        self.assertIsInstance(o["model"], str)
-                        self.assertTrue(o["model"])
-                        self._check_effort(o["effort"])
+            self.assertEqual(set(spec), {"members"}, team)
 
     def test_team_files_match_json(self):
         import re

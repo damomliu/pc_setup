@@ -136,10 +136,10 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
 | index | 每個 issue 一位小PM；很小且相關的可合併 |
 | 初步順序 | 附一句理由 |
 | 隊伍 | `claude` 或 `gpt` |
-| 小PM 模型 | 完整 model ID 與 effort，預設取自 `team` skill 的 `models.json` (與本 skill 同層的 `../team/models.json`) 的 `teams.<隊名>.pm.<小PM 的 agent kind>` (`claude` 隊為 `claude`、`gpt` 隊為 `codex`)，有多個選項時取第一個 |
+| 小PM 模型 | 完整 model ID 與 effort，預設取自 [models.json](models.json) 的 `pm.<隊名>` |
 | worktree | 預設共用目前的 worktree，實作依序進行；檔案不重疊且使用者想加速時，才建議各用獨立 worktree |
 
-小PM 的 agent kind：`claude` 隊用 Claude Code，`gpt` 隊用 Codex。
+小PM 的 agent kind 取自同一筆的 `agent`：`claude` 是 Claude Code，`codex` 是 Codex。
 
 每次都用文字列出以下選項，沒派過 HERMES 時也一樣：
 
