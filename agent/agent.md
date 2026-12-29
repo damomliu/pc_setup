@@ -168,6 +168,7 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   - [big-pm](../agent-skill/big-pm/SKILL.md): 同時推進多個 issue, 每個 issue 派一位小PM 跑 `team`
   - [review-pal](../agent-skill/review-pal/SKILL.md): 當前 agent 實作, 另開 Reviewer 審 plan 與實作
   - [skill-review](../agent-skill/skill-review/SKILL.md): 靜態審查 skill, 只回報 findings
+  - [log-decision](../agent-skill/log-decision/SKILL.md): 執行任務時記錄 prompt 沒交代的品味與設計決策, 完成後連同其他選項列出
   - 佈署: `python agent-skill/sync.py --check` / `--push` (用法見檔頭); 測試: `python agent-skill/test_sync.py`
   - 注意: `/team <隊名>` 要單獨下, 不能當其他 slash command 的引數 (例如 `/grill-me #591 /team claude` 不會載入 team); 要搭配時先下 `/team claude`, 再下 `/grill-me ...`
 
