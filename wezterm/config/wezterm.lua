@@ -1979,7 +1979,13 @@ config.keys = {
   { key = ']', mods = 'ALT', action = activate_pane 'next' },
   { key = '[', mods = 'ALT', action = activate_pane 'previous' },
 
+  -- 讓終端程式接收 Ctrl+Shift+P，包含 WezTerm 的大寫 P 對應。
+  { key = 'p', mods = 'CTRL|SHIFT', action = act.DisableDefaultAssignment },
+  { key = 'P', mods = 'CTRL|SHIFT', action = act.DisableDefaultAssignment },
+  { key = 'P', mods = 'CTRL', action = act.DisableDefaultAssignment },
+
   -- Prefix 操作。
+  { key = 'g', mods = 'LEADER', action = act.ActivateCommandPalette },
   { key = 'g', mods = 'LEADER|CTRL', action = open_herdr_goto_priority },
   { key = 'b', mods = 'LEADER|CTRL', action = open_herdr_goto_blocked },
   { key = 'd', mods = 'LEADER|CTRL', action = open_herdr_goto_done },

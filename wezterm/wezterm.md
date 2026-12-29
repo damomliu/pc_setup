@@ -50,7 +50,7 @@ Ubuntu Prefix 為 `Ctrl+U`（按下後有 2 秒可接下一鍵）：
 
 其他：
 
-- `Ctrl+Shift+P`：命令面板
+- `Ctrl+G, G`：開啟 WezTerm 命令面板。放開 Ctrl 後，在 2 秒內按 G。`Ctrl+Shift+P` 交給終端程式，例如在 Fresh 開啟命令面板。
   - 搜 `Herdr Go To`: `開啟 Herdr Go To (Blocked 優先)` 執行上述跨 WSL Local 與 WIN 的條件篩選; `開啟 Herdr Go To Blocked` / `開啟 Herdr Go To Done` 分別直接傳送 `Ctrl+B, g, b` / `Ctrl+B, g, d`, 使用前提同上述快速鍵.
   - 搜 `Herdr` 選 `開啟 Herdr Tab`。先在臨時 PowerShell tab 啟動或沿用 Windows Herdr `default`，確認 pane 的 Windows Session ID 與目前桌面相同，再開 Ubuntu-24.04 Herdr tab。WSL Herdr 就緒後自動關閉臨時 tab，要用 Windows agent 時可手動切到 `WIN`。
     - 若 Windows `default` 跑在 Session 0，臨時 tab 會詢問是否重啟。輸入 `y` 或 `yes` 才會停止該 session 的所有 panes 與 agents，然後從 Windows 桌面重新啟動。取消、驗證失敗或逾時時，保留臨時 tab 供查看。
