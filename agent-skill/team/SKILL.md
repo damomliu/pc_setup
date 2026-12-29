@@ -113,7 +113,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 ## 5. 建立成員
 
-1. 準備可用的 shell pane：依 `herdr` skill 的版面規則 `herdr pane split ... --no-focus`，cwd 依「啟動模式」的可寫範圍。
+1. 準備可用的 shell pane：依 `herdr` skill 的版面規則 `herdr pane split ... --no-focus` (你是小PM 時改依 §6 的「pane 位置」)，cwd 依「啟動模式」的可寫範圍。
 2. 以 pane ID 啟動 agent。`<alias>` 是 Herdr agent 名稱，須小寫且在執行中的 agents 間唯一：先跑 `herdr agent list`，用角色名的小寫；已有同名就往後找可用序號，例如 `hufa`、`shifu`、`shifu-2`。
 
    ```
@@ -146,10 +146,14 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 只在 §2 判定你是小PM 時適用。大PM 同時管多個 issue，只追蹤狀態，不看內容；你是該 issue 的完整 PM，照 §1-§5 執行，並套用以下差異。
 
-開始前先送 `PLANNING` 給大PM。grilling 已在載入本 skill 前完成，直接用先前與使用者確認的共識寫 spec；共識不在 context 時，請使用者確認後再寫。派工檔的「現在只做 grilling」到此結束，改依本 skill 執行。
+開始前先依下方「pane 位置」把自己搬到新 tab，再送 `PLANNING` 給大PM。grilling 已在載入本 skill 前完成，直接用先前與使用者確認的共識寫 spec；共識不在 context 時，請使用者確認後再寫。派工檔的「現在只做 grilling」到此結束，改依本 skill 執行。
 
 - **內容留在自己的 pane**：補充問題、Approval Gate、blocker 裁決都直接問使用者，不請大PM 轉達。只有使用者在本 pane 的明確核准才算數。
 - **任務識別**：依派工的 tracker 指引和原始 reference 讀取完整 issue。沿用大PM 指定的 `<index>` (如 `#612`、`01`、原始路徑、Asana GID 或無 tracker 時的 `I1`)，合併派工保留整組寫法如 `#616+#618`。整合驗收用角色名 `integration`。只接受對應本組的 `[ZEUS] GO <index> | HEAD <SHA>`。
+- **pane 位置**：
+  - 搬移：用 `herdr pane get <pane ID>` 比對自己與大PM 的 `tab_id`。相同就執行 `herdr pane move <自己的 pane ID> --new-tab --label "<tab 名稱>" --no-focus`；不同表示已經搬過，不再搬。`<tab 名稱>` 是自己 pane 標籤中 `(小PM) - ` 之後的文字，例如 `#612 R1 TCP recovery`、`整合驗收`。搬移失敗時告知使用者，然後照常繼續。
+  - 成員：Reviewer、Worker 都開在你目前所在的 tab。你在左半邊，成員在右半邊由上往下排：第一位用 `herdr pane split <自己的 pane ID> --direction right --cwd <目錄> --no-focus`，之後對高度最大的成員 pane 用 `herdr pane split <該 pane ID> --direction down --cwd <目錄> --no-focus`。
+  - 定位一律用 pane ID，不用環境變數 `HERDR_TAB_ID`，因為搬移後它仍是舊值。
 - **pane 標籤**：不改名，自己的 pane 維持大PM 設好的 `<PM 名稱> (小PM) - <index> <工作簡述>`，不改成 `(PM)`。成員的標籤在工作簡述前加上 index，例如 `HuFa (Reviewer) - 01 review spec`。
 - **Remote Control**：略過 §4 的開啟步驟，大PM 啟動 Claude Code 小PM 時已帶 `--remote-control`。
 - **spec**：寫到派工檔指定的路徑，不放在 repo 內。另加一段「呼叫端與讀取端」，列出每個受影響的呼叫端、回傳值或資料格式的讀取端 (檔案與行號)，以及缺值時的行為；並要求 Reviewer 自行搜尋一次，核對有無遺漏。大PM 不會再查這一項。
