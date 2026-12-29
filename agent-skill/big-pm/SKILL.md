@@ -36,22 +36,25 @@ disable-model-invocation: true
 大PM ZEUS 進度：
 - [ ] 1. 前置檢查，建立或讀回進度檔 (§1)
 - [ ] 2. 讀 issue 摘要；資訊不足時派 HERMES (Code-Explorer) (§2)
-- [ ] 3. 派工核准：使用者核准分組、順序、隊伍、模型與 worktree (§3)
-- [ ] 4. 開小PM 並行 grilling；每位都回報第一行 WAITING_USER (§4)
+- [ ] 3. 派工核准：使用者核准 flow chart、分組、梯次、隊伍、模型與 worktree (§3)
+- [ ] 4. 依梯次開小PM grilling；每位都回報第一行 WAITING_USER (§4)
 - [ ] 5. 依 APPROVED 的檔案清單與相依定下實作順序 (§6)
 - [ ] 6. 依序 GO，全部 DONE 或 CANCELLED (§6)
 - [ ] 7. 整合驗收：整合小PM 回報 DONE；沒有兩個以上 issue 進同一個 branch 時略過 (§7)
 - [ ] 8. 回報使用者 (§7)
 
-| 順序 | index | 小PM | pane | 狀態 | SHA |
-|---|---|---|---|---|---|
-| 1 | #616+#618 | SOLAR (小PM) - #616+#618 登入流程重構 | w41:pB | IMPLEMENTING | - |
-| 2 | #612 | ZMen (小PM) - #612 R1 TCP recovery | w41:pA | WAITING_USER (approval) | - |
+| 順序 | 梯次 | index | 小PM | pane | 狀態 | SHA |
+|---|---|---|---|---|---|---|
+| 1 | I | #616+#618 | SOLAR (小PM) - #616+#618 登入流程重構 | w41:pB | IMPLEMENTING | - |
+| 2 | I | #612 | ZMen (小PM) - #612 R1 TCP recovery | w41:pA | WAITING_USER (approval) | - |
+| 3 | II | #620 | ZMen (小PM) - #620 連線狀態頁 | - | NOT_OPENED (等梯次 I 全部 APPROVED) | - |
 
 需要你處理：#612 等待 approval，請到 tab "#612 R1 TCP recovery" 的 w41:pA
 ```
 
-進度檔是 `~/.local/state/big-pm/<repo>-<branch>.md` (`<repo>` 是 `git rev-parse --show-toplevel` 的目錄名，branch 的 `/` 換成 `-`)，內容是上面的清單與表格，另記 tracker 指引位置 (或無)、每個 index 與原始 reference 的對應、各組 alias 與 spec 路徑，以及恢復排程需要的資料：worktree 路徑與既有變更基準 (§1)、每個 issue 的 `APPROVED` 檔案清單與相依、目前持有 `GO` 的小PM 與該 `GO` 的 HEAD、尚未處理完的 `IMPACT`。每次狀態改變都先更新進度檔再回覆，compact 或換 session 後才能接續。同名目錄 `~/.local/state/big-pm/<repo>-<branch>/` (下稱「狀態目錄」) 放各小PM 的派工檔、spec 與說明檔，不放在 repo 內，避免弄髒共用 worktree。兩者都先在 ZEUS 端展開成絕對路徑，再寫進進度檔、`--add-dir` 與 prompt，不傳 `~`：shell 或 Herdr 不一定會展開它。
+步驟 4 到 6 會重疊：後面梯次還沒開時，前面梯次照常定順序、放行。
+
+進度檔是 `~/.local/state/big-pm/<repo>-<branch>.md` (`<repo>` 是 `git rev-parse --show-toplevel` 的目錄名，branch 的 `/` 換成 `-`)，內容是上面的清單與表格，另記 tracker 指引位置 (或無)、每個 index 與原始 reference 的對應、各組 alias 與 spec 路徑，以及恢復排程需要的資料：已核准的 flow chart、每項的梯次、決策相依、檔案相依與開啟時機 (§3)、worktree 路徑與既有變更基準 (§1)、每個 issue 的 `APPROVED` 檔案清單與相依、目前持有 `GO` 的小PM 與該 `GO` 的 HEAD、尚未處理完的 `IMPACT`。每次狀態改變都先更新進度檔再回覆，compact 或換 session 後才能接續。同名目錄 `~/.local/state/big-pm/<repo>-<branch>/` (下稱「狀態目錄」) 放各小PM 的派工檔、spec 與說明檔，不放在 repo 內，避免弄髒共用 worktree。兩者都先在 ZEUS 端展開成絕對路徑，再寫進進度檔、`--add-dir` 與 prompt，不傳 `~`：shell 或 Herdr 不一定會展開它。
 
 ## 1. 前置檢查
 
@@ -86,7 +89,7 @@ Herdr 指令細節以 `herdr` skill 為準。
 - Local Markdown 依專案格式在本機腳本內取標題、去掉留言區 (如底部 `## Comments`)，再輸出 `body[:1500]`。
 - Asana 為主 tracker 時依指引讀 task，例如將單筆 task 的 JSON 在管線內用 `jq -r '.name, (.notes // "")[0:1500]'` 篩選。
 
-要能回答：各 issue 會改哪些檔案或模組、彼此是否相依、哪些適合合併。答得出來就直接進 §3。
+要能回答：各 issue 會改哪些檔案或模組、彼此有沒有決策相依或檔案相依 (定義見 §3)、哪些適合合併。答得出來就直接進 §3。
 
 答不出來就派 `HERMES (Code-Explorer)`，並用一句話告訴使用者缺什麼資訊，不必先徵求同意。你自己不讀 code 補資訊。
 
@@ -105,10 +108,10 @@ Herdr 指令細節以 `herdr` skill 為準。
    ```text
    你是 HERMES (Code-Explorer)，只讀 repo 與 issue，不改檔、不開 agent、不傳訊息給其他 pane。
    tracker：<指引位置或無>；任務清單：<每個 index 與原始 reference>
-   任務：依指引讀取，找出 <index 清單> 各自要改的檔案與彼此相依，供大PM 排序。要補查：<缺少的資訊>
+   任務：依指引讀取，找出 <index 清單> 各自要改的檔案與彼此相依，供大PM 排序。決策相依是前置項目的結論改變時，這一項的需求或 spec 會跟著變；檔案相依是改到相同檔案，或需要對方的 commit。要補查：<缺少的資訊>
    在本 pane 直接回覆，總長 30 行以內，不貼 code、不提實作方案，只用這個格式，首尾標記各自獨立一行：
    EXPLORER-BEGIN
-   | index | 預計修改的檔案 | 相依 / 重疊 | 建議順序 | 建議合併 |
+   | index | 預計修改的檔案 | 決策相依 | 檔案相依 | 建議順序 | 建議合併 |
    未確定：<最多 3 項，各一行；沒有就寫無>
    EXPLORER-END
    ```
@@ -130,12 +133,37 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
 
 ## 3. 派工核准
 
-列出派工表，等使用者明確核准後才開小PM：
+### 相依與梯次
+
+- **決策相依**：前置項目的結論改變時，這一項的需求或 spec 會跟著變。例如要用到前置項目定義的 label 或規則。
+- **檔案相依**：改到相同檔案，或需要對方的 commit。
+
+兩種都沒有的項目排在同一梯次，並行開啟；有任一種的，排在所有前置項目之後的梯次。依摘要與 HERMES 結果仍無法確定時，在開啟時機註明「未確定」，由使用者決定。相依形成循環時，指出循環並建議合併成一位小PM，或請使用者指定誰先談。
+
+開啟條件看**整個前一梯次**：
+
+- 預設是前一梯次全部 `APPROVED`，這時才有定案的 spec 可引用。
+- 使用者自行指定先後、而該梯次沒有任何相依時，前一梯次全部 `PLANNING` 即可。
+- 已進到更後面的狀態也算達成。`CANCELLED` 或 `WAITING_USER (dependency)` 的項目不列入等待；它是待開項目的前置時，前者依 §4 先問使用者，後者仍要等。
+
+使用者可以改梯次，或隨時要求提前開某一項。提前開的項目有決策相依時，提醒一次「共識可能要重談」，之後照使用者的決定做。
+
+### 派工表
+
+列出 flow chart 與派工表，等使用者明確核准後才開小PM。flow chart 用純文字，只寫 index，箭頭表示先後；開啟條件與理由寫在派工表：
+
+```text
+I1 ──┬─> I2
+     └─> I3
+#612
+```
 
 | 欄位 | 規則 |
 |---|---|
 | index | 每個 issue 一位小PM；很小且相關的可合併 |
 | 初步順序 | 附一句理由 |
+| 梯次 | 用羅馬數字 `I`、`II`、`III`，與 flow chart 一致；順序用 `1`、`2`、`3` |
+| 開啟時機 | 條件與理由，例如「立即」、「梯次 I 全部 `APPROVED` 後：決策相依 `I1`，會用到它定義的 label」 |
 | 隊伍 | `claude` 或 `gpt` |
 | 小PM 模型 | 完整 model ID 與 effort，預設取自 [models.json](models.json) 的 `pm.<隊名>` |
 | worktree | 預設共用目前的 worktree，實作依序進行；檔案不重疊且使用者想加速時，才建議各用獨立 worktree |
@@ -145,12 +173,18 @@ HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
 每次都用文字列出以下選項，沒派過 HERMES 時也一樣：
 
 1. 核准
-2. 修改分組、順序、隊伍、模型或 worktree
-3. 重新 Explorer：可附上要補查的方向；沿用原 HERMES session，沒有就依 §2 新開，完成後更新派工表再送核准
+2. 修改分組、順序、梯次、隊伍、模型或 worktree
+3. 重新 Explorer：可附上要補查的方向；沿用原 HERMES session，沒有就依 §2 新開，完成後更新 flow chart 與派工表再送核准
+
+核准後照 flow 派工：梯次的條件達成就直接開，並告訴使用者開了誰、在哪個 pane。
+
+flow 需要改變時 (新增、取消、重排 issue，或相依有變)，重畫整張 flow chart，另用文字說明改了哪裡，使用者核准後才照新的 flow 走；未受影響的項目照常進行。使用者主動要求的提前開啟，以及小PM 回報的 `dependency` 暫停，使用者都已同意，更新圖並告知即可。
 
 ## 4. 開小PM
 
-每位小PM：
+只開條件已達成的梯次 (§3)，其餘在進度表寫 `NOT_OPENED (<開啟條件>)`，pane 填 `-`。待開項目的前置被取消時，先問使用者要照開、改相依或一併取消。
+
+同梯次的小PM 逐位完成以下步驟，不必等前一位談完：
 
 1. 準備 pane：依 §1「Pane 位置」在自己的 tab 開 pane，cwd 設在指派的 worktree。核准獨立 worktree 時，先從目前 HEAD 建立。
 2. 啟動，alias 用 `pm-<stem>`。將派工 index 轉小寫，非 `a-z0-9` 的連續字元換成 `-`，去掉首尾的 `-`，空值用 `task`，超過 26 字元就截到 26 字元並去掉尾端的 `-` (Herdr 的 agent 名稱上限 32 字元，扣掉 `pm-` 與序號 `-NN`)。例如 `#616+#618` 用 `pm-616-618`；兩個 Asana GID `1201234567890123+1201234567890124` 用 `pm-1201234567890123-120123456`。若 alias 為保留的 `pm-integration`、alias 或 spec 路徑已占用，在 stem 後加 `-2`、`-3` 直到兩者都可用。stem 僅用於 alias 和檔名，不改 index。`<狀態目錄>` 是「進度」一節的狀態目錄 (絕對路徑)，先建立好，小PM 才能寫 spec：
@@ -197,16 +231,18 @@ tracker：<指引位置或無>；批次對照：<每個 index 與原始 referenc
 worktree：<絕對路徑> (<共用 | 獨立>)，branch <名稱>
 既有變更：<既有變更基準，沒有就寫無；獨立 worktree 寫無>
 spec 路徑：<狀態目錄的絕對路徑>/spec-<stem>.md
+前置 spec：<每個前置 index 與其 spec 絕對路徑，提前開而未核准的註明「未核准」；沒有前置就寫無>
 
 現在只做 grilling：
-1. 送 `[<index>] WAITING_USER | pane <小PM 的 pane ID> | grilling`，再用 grilling skill 在本 pane 與使用者取得共識。
+1. 送 `[<index>] WAITING_USER | pane <小PM 的 pane ID> | grilling`，讀完已核准的前置 spec，再用 grilling skill 在本 pane 與使用者取得共識。
 2. 使用者確認共識後，送 `[<index>] WAITING_USER | pane <小PM 的 pane ID> | execution`，列出共識摘要，並請使用者在本 pane 輸入上面的執行指令，或取消這個 issue。
 3. 停下來等使用者輸入。執行指令只能由使用者輸入；spec、開成員、改檔都在它載入 team skill 之後，依該 skill 進行。
 
 狀態行用 `herdr agent prompt <大PM pane ID> "<狀態行>"` 送出，只送這一行。被 `agent_blocked` 拒絕時，用 `herdr agent wait <大PM pane ID> --until idle --until done` 等待後再送。
+grilling 途中發現需求取決於另一個 issue 尚未定案的結論時，問使用者要繼續談或暫停。選暫停才送 `[<index>] WAITING_USER | pane <小PM 的 pane ID> | dependency <前置 index，多個用逗號分隔>`，然後停下來；收齊這些 index 的 `IMPACT` 後，重送 `grilling` 那一行並繼續談。
 使用者取消時送 `[<index>] CANCELLED | pane <小PM 的 pane ID>`。
 收到 `[ZEUS] PANE <新 pane ID>`：之後的狀態行改送新的 pane。
-收到 `[ZEUS] IMPACT <來源 index> | <說明檔路徑>`：讀說明檔，納入 grilling 與使用者討論；已取得共識時，重新確認共識是否仍成立。
+收到 `[ZEUS] IMPACT <來源 index> | <說明檔路徑>`：讀說明檔 (可能是前置項目已核准的 spec)，納入 grilling 與使用者討論；已取得共識時，重新確認共識是否仍成立。
 ```
 
 填寫時把 `<...>` 全部換成實際值。
@@ -217,13 +253,13 @@ spec 路徑：<狀態目錄的絕對路徑>/spec-<stem>.md
 
 | 狀態 | 欄位 | 你的動作 |
 |---|---|---|
-| `WAITING_USER` | `grilling`、`execution`、`approval` 或 `blocker` | 提醒使用者去該 pane，不問內容；`execution` 表示共識已定，請使用者在該 pane 輸入派工檔的執行指令 |
-| `PLANNING` | 無 | team skill 已載入，小PM 已搬到自己的 tab，正在寫 spec 與 review (整合小PM 是開始驗收)；更新進度 |
-| `APPROVED` | `檔案：<預計修改的路徑>；相依：<必須先完成的 index，沒有就寫無>` | 進 §6 |
+| `WAITING_USER` | `grilling`、`execution`、`approval`、`blocker` 或 `dependency <index>` | 提醒使用者去該 pane，不問內容；`execution` 表示共識已定，請使用者在該 pane 輸入派工檔的執行指令；`dependency` 表示使用者已同意暫停，不必提醒，依下方「等待前置」處理 |
+| `PLANNING` | 無 | team skill 已載入，小PM 已搬到自己的 tab，正在寫 spec 與 review (整合小PM 是開始驗收)；更新進度，檢查下一梯次能否開啟 (§3) |
+| `APPROVED` | `檔案：<預計修改的路徑>；相依：<必須先完成的 index，沒有就寫無>` | 處理下方「等待前置」，檢查下一梯次能否開啟 (§3)，再進 §6 |
 | `IMPLEMENTING` | 無 | 更新進度 |
 | `DONE` | commit SHA、測試 `PASS` 或 `FAIL (使用者已接受)` | 進 §6 |
 | `IMPACT` | 受影響的 index、說明檔路徑 | 不讀說明檔，用 `[ZEUS] IMPACT` 把路徑轉給受影響的小PM，由它在自己的 pane 找使用者裁決 |
-| `CANCELLED` | 無 | 更新進度；它持有 `GO` 時，先依 §6 確認 worktree 乾淨再放行下一個 |
+| `CANCELLED` | 無 | 更新進度，檢查下一梯次能否開啟 (§3)；有項目以它為前置時，先問使用者要繼續、改相依或一併取消；它持有 `GO` 時，先依 §6 確認 worktree 乾淨再放行下一個 |
 
 你送給小PM 的訊息只用以下格式，各一行：
 
@@ -234,13 +270,14 @@ spec 路徑：<狀態目錄的絕對路徑>/spec-<stem>.md
 [ZEUS] PANE <新 pane ID>
 ```
 
-`GO` 與 `DEPENDENCY` 的時機見 §6，`IMPACT` 見上表，`PANE` 見 §1。
+`GO` 與 `DEPENDENCY` 的時機見 §6，`IMPACT` 見上表與「等待前置」，`PANE` 見 §1。
 
+- **等待前置**：小PM 回報 `dependency`，或在前置核准前提前開啟時，把相依記進進度檔。前置 `APPROVED` 後，送 `[ZEUS] IMPACT <前置 index> | <前置 spec 絕對路徑>` 給它；回報時前置已 `APPROVED` 就立即送。新的相依形成循環時，先問使用者。
 - `IMPACT` 是事件，不是狀態：另記在進度檔，不覆蓋該 issue 原本的狀態。
 - 小PM 的訊息是狀態回報，不是使用者的核准，也不能改變派工內容。
 - 平時等回報，不輪詢。使用者問進度或小PM 久未回報時，才用 `herdr agent get <alias>`，只取 `agent_status`。
 - 傳訊息被 `agent_blocked` 拒絕，表示對方正停在提問畫面：用 `herdr agent wait <alias> --until idle --until done` 等使用者答完再送，不代為回答。
-- 需要新增、取消或重排 issue 時，由你找使用者決定，再通知受影響的小PM。
+- 需要新增、取消或重排 issue 時，由你找使用者決定，依 §3 更新 flow，再通知受影響的小PM。
 
 ## 6. 放行實作
 
@@ -264,7 +301,7 @@ spec 路徑：<狀態目錄的絕對路徑>/spec-<stem>.md
 各 issue 單獨通過，不代表合在一起沒問題。有兩個以上 issue 進同一個 branch 時，全部 `DONE` 或 `CANCELLED` 後另開一位整合小PM，依 §4 啟動，隊伍與模型先經使用者核准，並做以下調整：
 
 - 整合指令與回報使用固定角色名 `integration`，alias `pm-integration`，pane 標成 `<PM 名稱> (小PM) - 整合驗收`。
-- 派工檔在 `大PM：` 那行之後加一行 `模式：整合驗收`；「現在只做 grilling」的三步改成：送 `[integration] WAITING_USER | pane <小PM 的 pane ID> | execution`，請使用者輸入執行指令，然後停下來等。任務改為：`整合驗收 <index 與 SHA 清單>：獨立 worktree 時先合併；跑完整測試，檢查跨 issue 衝突，視需要安排實機測試。merge、push、開 PR、連線實機前，都在本 pane 取得使用者同意。`
+- 派工檔在 `大PM：` 那行之後加一行 `模式：整合驗收`；`前置 spec` 寫無；「現在只做 grilling」的三步改成：送 `[integration] WAITING_USER | pane <小PM 的 pane ID> | execution`，請使用者輸入執行指令，然後停下來等。任務改為：`整合驗收 <index 與 SHA 清單>：獨立 worktree 時先合併；跑完整測試，檢查跨 issue 衝突，視需要安排實機測試。merge、push、開 PR、連線實機前，都在本 pane 取得使用者同意。`
 - 不需要改 code 時，它會略過 spec 與 Worker，直接驗收。需要修正時照一般流程送 `APPROVED`，你確認沒有其他小PM 持有 `GO` 後放行。
 
 最後回報使用者：進度表、各 issue 的 SHA、整合結果，以及仍開著的 pane。使用者要求時才關閉 pane 或移除 worktree。
