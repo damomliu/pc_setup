@@ -54,10 +54,32 @@
 - `Prefix, M` -- 依目前 workspace 的 tab 順序選擇目的地, 將 pane 移至該 tab 右側並聚焦. 初始反白停在 `(current)` 下一列, 若目前是最後一個 tab 就停在 `N. 新增 tab`. 確認 `(current)` 會留在選單. 按 N 可直接新增 tab 並移入 pane.
 - `Prefix, Shift+M` -- 選擇 workspace, 將目前 pane 移至該 workspace 的 active tab 右側並聚焦該 pane. 選單依 workspace 順序顯示, linked worktree 列在同 repo 的主 workspace 下方並加上 `>`. 初始反白停在 `(current)`, 確認該列會留在選單. 清單底部固定顯示 `N. 新增 Workspace`, 按 `N` / `n` 或選取後按 Enter, 直接新增 Workspace 並移入 pane, 焦點跟隨 pane.
 - `Prefix, U` -- popup 以彩色進度條顯示 Claude/Codex usage (5h/Wk), `U` 切換剩餘/已使用, `T` 切換相對/重置時間, `R` 重新查詢, `Space`/`Esc`/`Enter` 關閉; 需要 [quota-cli](#quota-cli)
+- `Prefix, Shift+E` -- 在目前 workspace 的新 tab 開啟 [TTT](#ttt)
+- `Prefix, F` -- 在目前 pane 右側開啟 [Fresh](#fresh) 並切換焦點
+- `Prefix, Shift+F` -- 在目前 workspace 的新 tab 開啟 [Fresh](#fresh)
 - `Prefix, Y` -- 右側 split 開 Yazi, 本機 pane 開本機 cwd, SSH pane 直接開遠端 yazi; 見 [Yazi](#yazi)
 - `Prefix, Shift+Y` -- 同 `Prefix, Y`, 但在目前 workspace 新增 tab 開 Yazi
 - `Prefix, T` -- 在新 tab 以 git-graph-tui 顯示目前 repo 的 commit graph, SSH pane 直接開遠端 ggt; 見 [Git Graph](#git-graph). `Prefix, Shift+G` 為 Herdr 預設的 new worktree, 不可占用
 - `Prefix, S` 維持 Herdr 預設的 Settings
+
+### TTT
+
+按 `Ctrl+B` 放開後按 `Shift+E`. TTT 優先開啟目前 workspace 的 worktree 根目錄, 其次使用目前 pane 的本機 cwd, 最後使用家目錄. 正常離開 TTT 會關閉專用 tab. 錄影期間在背景開啟並顯示手動切換提示.
+
+Windows 與 WSL 各自安裝 [TTT v2.0.0](https://github.com/eugenioenko/ttt/releases/tag/v2.0.0), 分別放在 `%USERPROFILE%\go\bin\ttt.exe` 和 `~/.local/bin/ttt`. 兩端共用下方 [Fresh](#fresh) 的 launcher 與錄影 helper, 也可從 PATH 找到 ttt.
+
+更新兩端的 helper 後, 合併 [Herdr 設定範本](config/herdr-config.toml) 的 `prefix+shift+e`. WSL 的 command 改為 `python3 "$HOME/.config/herdr/herdr-IDE.py" --tab --editor ttt`. 兩端各自執行 `herdr config check` 與 `herdr server reload-config`.
+
+### Fresh
+
+Windows 與 WSL 使用各自的 Fresh 0.5.13。兩組快捷鍵都沿用目前 pane 的本機 cwd, 無 cwd 時用家目錄。SSH pane 也在目前 Herdr server 所在的 Windows 或 WSL 開啟。按 `Ctrl+Q` 正常離開 Fresh 會關閉專用 pane 或 tab。異常結束時保留 pane 供查看錯誤。
+
+新 tab 預設取得焦點。錄影期間在背景開啟並顯示提示, 按任意鍵或等兩秒後手動切換。
+
+- Windows: 將 [herdr-IDE.ps1](src/herdr-IDE.ps1) (UTF-8 with BOM) 和 [herdr-recording-focus.ps1](src/herdr-recording-focus.ps1) 放到 `%APPDATA%\herdr\`。優先使用 `%LOCALAPPDATA%\Programs\Fresh\fresh.exe`, 其次搜尋 PATH。
+- WSL: 將 [herdr-IDE.py](src/herdr-IDE.py) 和 [herdr_recording.py](src/herdr_recording.py) 放到 `~/.config/herdr/`。優先使用 `~/.local/bin/fresh`, 其次搜尋 PATH。從 [Fresh release](https://github.com/sinelaw/fresh/releases/tag/v0.5.13) 下載 Linux x64 musl 壓縮檔, 核對 SHA-256 後解壓到 `~/.local/opt/fresh-0.5.13/`, 將 `~/.local/bin/fresh` 連結到其中的 `fresh`。
+- WSL 的 `~/.config/fresh/` 使用從 Windows `%APPDATA%\fresh\` 複製的 `config.json` 和 `init.ts`。兩端都使用 VS Code keymap, `Ctrl+Shift+P` 開啟命令面板, `Ctrl+Alt+J` 合併行。
+- 兩端分別合併 [Herdr 設定範本](config/herdr-config.toml) 的 `prefix+f` 和 `prefix+shift+f`。WSL 的 command 依範本註解改為 `python3 "$HOME/.config/herdr/herdr-IDE.py"` 和 `python3 "$HOME/.config/herdr/herdr-IDE.py" --tab`。執行 `herdr config check` 通過後再執行 `herdr server reload-config`。
 
 ### 關閉目前 tab 的其他 panes
 

@@ -79,6 +79,33 @@ description = "show Claude/Codex usage"
 width = "60%"
 height = 12
 
+# WSL: python3 "$HOME/.config/herdr/herdr-IDE.py" --tab --editor ttt
+[[keys.command]]
+key = "prefix+shift+e"
+type = "popup"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-IDE.ps1" -Tab -Editor TTT'
+description = "open TTT in a new tab"
+width = 58
+height = 7
+
+# WSL: python3 "$HOME/.config/herdr/herdr-IDE.py"
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-IDE.ps1"'
+description = "open Fresh on the right"
+width = 58
+height = 7
+
+# WSL: python3 "$HOME/.config/herdr/herdr-IDE.py" --tab
+[[keys.command]]
+key = "prefix+shift+f"
+type = "popup"
+command = 'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\herdr-IDE.ps1" -Tab'
+description = "open Fresh in a new tab"
+width = 58
+height = 7
+
 # Open Yazi in a right split: local cwd, or (when the focused pane runs ssh) the remote yazi
 # via `ssh -t`, starting at -DefaultPath (remote home if missing).
 # WSL: python3 "$HOME/.config/herdr/herdr-yazi.py" --default-path /opt/aiont-vibration-monitoring
