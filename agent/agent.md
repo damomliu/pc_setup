@@ -165,7 +165,7 @@ Claude Code 另外依剩餘比例變色（5h／weekly 剩餘或 Context 剩餘 �
   - Codex：`~/.agents/skills/diagram-design/agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只能 `$diagram-design` 叫用；skills 重裝會清掉此檔，`update-core.ps1` / `update.sh` 在 `npx skills update` 後補回
 - 自製 skills (正本在 [agent-skill/](../agent-skill/), 皆為 global、manual only; 細節見各 `SKILL.md`)
   - [team](../agent-skill/team/SKILL.md): 以 Herdr 組建多 agent 團隊, 當前 agent 為 PM
-  - [big-pm](../agent-skill/big-pm/SKILL.md): 同時推進多個 issue, 每個 issue 派一位小PM 跑 `team`
+  - [big-pm](../agent-skill/big-pm/SKILL.md): 同時推進多個 issue, 每個 issue 派一位小PM 做 grilling, 取得共識後由使用者叫用 `team`
   - [review-pal](../agent-skill/review-pal/SKILL.md): 當前 agent 實作, 另開 Reviewer 審 plan 與實作
   - [skill-review](../agent-skill/skill-review/SKILL.md): 靜態審查 skill, 只回報 findings
   - [log-decision](../agent-skill/log-decision/SKILL.md): 執行任務時記錄 prompt 沒交代的品味與設計決策, 完成後連同其他選項列出

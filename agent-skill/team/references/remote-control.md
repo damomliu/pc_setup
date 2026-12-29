@@ -2,16 +2,16 @@
 
 只適用 Claude Code。對象是當前 session (大PM，或沒有大PM 的 PM)，讓使用者離開電腦時也能從手機或瀏覽器回覆。
 
-用當前 shell 執行，`<pane 標籤>` 與 `herdr pane rename` 用的相同：
+用當前 shell 執行，`<pane 標籤>` 與 `herdr pane rename` 用的相同，`<pane ID>` 是該指令回傳的 `result.pane.pane_id` (環境變數可能是舊 ID，`agent prompt` 不接受)：
 
 ```bash
-MSYS_NO_PATHCONV=1 herdr agent prompt "$HERDR_PANE_ID" "/rename <pane 標籤>"
-grep -Eq '"bridgeSessionId": *"' "$HOME/.claude/sessions/$CLAUDE_PID.json" || MSYS_NO_PATHCONV=1 herdr agent prompt "$HERDR_PANE_ID" "/remote-control"
+MSYS_NO_PATHCONV=1 herdr agent prompt "<pane ID>" "/rename <pane 標籤>"
+grep -Eq '"bridgeSessionId": *"' "$HOME/.claude/sessions/$CLAUDE_PID.json" || MSYS_NO_PATHCONV=1 herdr agent prompt "<pane ID>" "/remote-control"
 ```
 
 ```powershell
-herdr agent prompt $env:HERDR_PANE_ID "/rename <pane 標籤>"
-if (-not (Get-Content "$HOME/.claude/sessions/$env:CLAUDE_PID.json" -Raw | ConvertFrom-Json).bridgeSessionId) { herdr agent prompt $env:HERDR_PANE_ID "/remote-control" }
+herdr agent prompt "<pane ID>" "/rename <pane 標籤>"
+if (-not (Get-Content "$HOME/.claude/sessions/$env:CLAUDE_PID.json" -Raw | ConvertFrom-Json).bridgeSessionId) { herdr agent prompt "<pane ID>" "/remote-control" }
 ```
 
 - 名稱用 `/rename` 設定，不要寫成 `/remote-control <名稱>`：agent 執行中送出時名稱不會生效，還會變成一則使用者訊息。

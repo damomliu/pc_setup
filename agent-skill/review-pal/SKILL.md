@@ -75,7 +75,7 @@ plan 存成檔案 (Claude Code 在 plan mode 時就是 plan file)，路徑用 fo
 
 ## 4. 開 Reviewer
 
-先用 `herdr pane rename` 把自己的 pane 標成 `<Engineer 名稱> (Engineer) - <工作簡述>`。開 Reviewer 需要跑 `herdr` 指令：依目前 session 的權限執行，被擋就照工具的流程處理。叫用這個 skill 不代表已授權任何動作。
+先用 `herdr pane rename "$HERDR_PANE_ID" ...` (PowerShell 用 `$env:HERDR_PANE_ID`) 把自己的 pane 標成 `<Engineer 名稱> (Engineer) - <工作簡述>`，並記下回傳的 `result.pane.pane_id` 作為自己的 pane ID，因為 pane 搬移後環境變數仍是舊 ID。開 Reviewer 需要跑 `herdr` 指令：依目前 session 的權限執行，被擋就照工具的流程處理。叫用這個 skill 不代表已授權任何動作。
 
 每位 Reviewer：
 
@@ -90,7 +90,7 @@ plan 存成檔案 (Claude Code 在 plan mode 時就是 plan file)，路徑用 fo
    Claude Code Reviewer 一律帶 `--settings` 停用 `next-steps` plugin；Codex 不需要。Reviewer 要跑 test，所以不用唯讀模式，「不改檔」由第一個 prompt 限制。
    啟動失敗或 pane 顯示 model 錯誤時，用 `herdr agent read` 讀取錯誤並回報使用者，停止該位 Reviewer 的啟動流程，不自行更換 model 重試、不關閉 pane。若有 Reviewer 未能啟動，送審前先取得使用者裁決，不自行將其視為缺席或通過。
 3. `herdr pane rename <pane_id> "<alias> (Reviewer) - <工作簡述>"`。
-4. 依下方範本準備第一個 prompt，不要省略任何一行；送出統一在「送審與讀回覆」執行。`<Engineer pane ID>` 是自己的 `$HERDR_PANE_ID`。
+4. 依下方範本準備第一個 prompt，不要省略任何一行；送出統一在「送審與讀回覆」執行。`<Engineer pane ID>` 是上面記下的自己的 pane ID。
 
    ```text
    你是 Reviewer <alias>，Engineer 是 <Engineer 名稱> (Herdr pane <Engineer pane ID>)。
