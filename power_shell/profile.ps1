@@ -59,6 +59,12 @@ if ($codexInteractive) {
 }
 Set-Alias -Name cx -Value codex
 
+# Herdr 內的 Fresh: 直接指定圖形協定, 不讓它在啟動時查詢終端.
+# ConPTY 會把 Herdr 的查詢回應截成 "\", 使 `fresh <file>` 在第一行多打一個字元.
+if ($env:HERDR_ENV -eq '1') {
+    $env:FRESH_TERMINAL_GRAPHICS = 'kitty'
+}
+
 # ipcweb：IPC 設備網頁 SSH tunnel（MCM-204 / Edge-3）
 Set-Alias -Name ipcweb -Value "$HOME\Documents\pc_setup\ssh\ipc-web.ps1"
 

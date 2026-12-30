@@ -87,6 +87,7 @@ Windows 與 WSL 使用各自的 Fresh 0.5.13。兩組快捷鍵都沿用目前 pa
 - Windows: 將 [herdr-IDE.ps1](src/herdr-IDE.ps1) (UTF-8 with BOM) 和 [herdr-recording-focus.ps1](src/herdr-recording-focus.ps1) 放到 `%APPDATA%\herdr\`。優先使用 `%LOCALAPPDATA%\Programs\Fresh\fresh.exe`, 其次搜尋 PATH。
 - WSL: 將 [herdr-IDE.py](src/herdr-IDE.py) 和 [herdr_recording.py](src/herdr_recording.py) 放到 `~/.config/herdr/`。優先使用 `~/.local/bin/fresh`, 其次搜尋 PATH。從 [Fresh release](https://github.com/sinelaw/fresh/releases/tag/v0.5.13) 下載 Linux x64 musl 壓縮檔, 核對 SHA-256 後解壓到 `~/.local/opt/fresh-0.5.13/`, 將 `~/.local/bin/fresh` 連結到其中的 `fresh`。
 - WSL 的 `~/.config/fresh/` 使用從 Windows `%APPDATA%\fresh\` 複製的 `config.json` 和 `init.ts`。兩端都使用 VS Code keymap, `Ctrl+Shift+P` 開啟命令面板, `Ctrl+Alt+J` 合併行。
+- Windows 的 [PowerShell profile](../power_shell/profile.ps1) 在 Herdr pane 內設定 `FRESH_TERMINAL_GRAPHICS=kitty`。未設定時, 直接執行 `fresh <file>` 會查詢終端圖形支援, ConPTY 把回應截成 `\` 並輸入檔案開頭 (Fresh 0.5.13, Herdr 0.9.5)。cmd 或未載入 profile 的 shell 需自行設定。
 - 兩端分別合併 [Herdr 設定範本](config/herdr-config.toml) 的 `prefix+f` 和 `prefix+shift+f`。WSL 的 command 依範本註解改為 `python3 "$HOME/.config/herdr/herdr-IDE.py"` 和 `python3 "$HOME/.config/herdr/herdr-IDE.py" --tab`。執行 `herdr config check` 通過後再執行 `herdr server reload-config`。
 
 ### 關閉目前 tab 的其他 panes
