@@ -73,7 +73,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
    - Blocker：Worker 回報 blocker 時，PM 先自行查證事實 (讀 code、跑指令)。牽涉 plan 決策時交使用者裁決，把裁決寫進 plan/spec 的 Review 紀錄，再通知 Worker 繼續。
    - Code review 由 PM 發起：Worker 回報完成後，PM 決定用哪個 Reviewer session。
      - 重用 plan review 的 Reviewer：Worker 的 cwd 與 PM 相同、負責 code review 的成員就是 plan Reviewer，且該 session 仍在 (`herdr agent get <alias>` 為 idle 或 done)。Reviewer 保留 plan 的 context，PM 送後續 prompt：任務是 code review，附 Worker 回報的 diff 與驗證證據、ticket 路徑，並帶 `RESULT:` 格式行。
-     - 否則新建 Reviewer session (§5)，第一個 prompt 帶 `RESULT:` 格式行。Worker 在另開的 worktree 時，以 `--add-dir <worktree>` 加入；`--add-dir` 只能在啟動時加，既有 session 看不到新的 worktree。code reviewer 與 plan Reviewer 不同人時也要新建。
+     - 否則新建 Reviewer session (§5)，第一個 prompt 帶 `RESULT:` 格式行。Worker 在另開的 worktree 時，依 [references/permission.md](references/permission.md) 的「啟動模式」開放該 worktree；這只能在啟動時設定，既有 session 沒有權限。code reviewer 與 plan Reviewer 不同人時也要新建。
      - 新建時 alias 依 §5 往後找序號 (例如 `hufa-2`)；重用沿用原 alias。Review 紀錄寫實際 alias，後續輪次才不會送錯 session。
    - Code review 比照 review loop：第一輪 `RESULT: CHANGES_REQUESTED` 時，PM 把問題轉給 Worker，Worker 修正後回報 PM，PM 再送同一位 Reviewer 審第二輪；第二輪仍是 `CHANGES_REQUESTED` 就不再送審，列出問題、選項與建議，等使用者裁決。拆成 tickets 時，每張 ticket 各自計算輪數。
 
@@ -118,12 +118,12 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
    ```
    herdr agent start <alias> --kind codex --pane <ID> -- -m <model> [-c model_reasoning_effort=<effort>] --sandbox <mode> [--add-dir <worktree>]
-   herdr agent start <alias> --kind claude --pane <ID> -- --settings '{"enabledPlugins":{"next-steps@claude-community":false}}' --model <model> [--effort <effort>] --permission-mode <mode> [--add-dir <worktree>]
+   herdr agent start <alias> --kind claude --pane <ID> -- --settings '{"enabledPlugins":{"next-steps@claude-community":false}[,"permissions":{"allow":["Read(/<worktree>/**)"]}]}' --model <model> [--effort <effort>] --permission-mode <mode>
    ```
 
    - `--kind`、`<model>`、`<effort>` 取自 [models.json](models.json) 的 `teams.<隊名>.members.<alias 基底>`。effort 為 `null` 就省略，使用本機預設；否則 Codex 帶 `-c model_reasoning_effort=<effort>`、Claude Code 帶 `--effort <effort>`。
-   - Claude Code 成員一律在 `--` 之後帶上述 `--settings`，停用 `next-steps` plugin；Codex 成員不需要。
-   - `--sandbox <mode>`、`--permission-mode <mode>`、pane cwd 與 `--add-dir` 依 [references/permission.md](references/permission.md) 的「啟動模式」。
+   - Claude Code 成員一律在 `--` 之後帶上述 `--settings`，停用 `next-steps` plugin；`[,"permissions":...]` 只在需要開放其他 worktree 時加；Codex 成員不需要。
+   - `--sandbox <mode>`、`--permission-mode <mode>`、pane cwd 與開放其他 worktree 的方式依 [references/permission.md](references/permission.md) 的「啟動模式」。
 3. `herdr pane rename <pane_id> "<角色名> (<功能>) - <工作簡述>"`，例如 `HuFa (Reviewer) - review plan/spec`。
 4. 用 `herdr agent prompt <alias> ...` 送出第一個 prompt，依下方範本填寫，不要省略任何一行。`<PM pane ID>` 是 §4 取得的自己的 pane ID；小PM 用派工檔「你：」那行的 pane ID。
 
@@ -149,9 +149,9 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 開始前先依下方「pane 位置」把自己搬到新 tab，再送 `PLANNING` 給大PM。grilling 已在載入本 skill 前完成，直接用先前與使用者確認的共識寫 spec；共識不在 context 時，請使用者確認後再寫。派工檔的「現在只做 grilling」到此結束，改依本 skill 執行。
 
 - **內容留在自己的 pane**：補充問題、Approval Gate、blocker 裁決都直接問使用者，不請大PM 轉達。只有使用者在本 pane 的明確核准才算數。
-- **任務識別**：依派工的 tracker 指引和原始 reference 讀取完整 issue。沿用大PM 指定的 `<index>` (如 `#612`、`01`、原始路徑、Asana GID 或無 tracker 時的 `I1`)，合併派工保留整組寫法如 `#616+#618`。整合驗收用角色名 `integration`。只接受對應本組的 `[ZEUS] GO <index> | HEAD <SHA>`。
+- **任務識別**：依派工的 tracker 指引和原始 reference 讀取完整 issue。沿用大PM 指定的 `<index>` (如 `#612`、`01`、原始路徑、Asana GID 或無 tracker 時的 `I1`)，合併派工保留整組寫法如 `#616+#618`。只接受對應本組的 `[ZEUS] GO <index> | HEAD <SHA>`。
 - **pane 位置**：
-  - 搬移：用 `herdr pane get <pane ID>` 比對自己與大PM 的 `tab_id`。相同就執行 `herdr pane move <自己的 pane ID> --new-tab --label "<tab 名稱>" --no-focus`；不同表示已經搬過，不再搬。`<tab 名稱>` 是自己 pane 標籤中 `(小PM) - ` 之後的文字，例如 `#612 R1 TCP recovery`、`整合驗收`。搬移失敗時告知使用者，然後照常繼續。
+  - 搬移：用 `herdr pane get <pane ID>` 比對自己與大PM 的 `tab_id`。相同就執行 `herdr pane move <自己的 pane ID> --new-tab --label "<tab 名稱>" --no-focus`；不同表示已經搬過，不再搬。`<tab 名稱>` 是自己 pane 標籤中 `(小PM) - ` 之後的文字，例如 `#612 R1 TCP recovery`。搬移失敗時告知使用者，然後照常繼續。
   - 成員：Reviewer、Worker 都開在你目前所在的 tab。你在左半邊，成員在右半邊由上往下排：第一位用 `herdr pane split <自己的 pane ID> --direction right --cwd <目錄> --no-focus`，之後對高度最大的成員 pane 用 `herdr pane split <該 pane ID> --direction down --cwd <目錄> --no-focus`。
   - 定位一律用 pane ID，不用環境變數 `HERDR_TAB_ID`，因為搬移後它仍是舊值。
 - **pane 標籤**：不改名，自己的 pane 維持大PM 設好的 `<PM 名稱> (小PM) - <index> <工作簡述>`，不改成 `(PM)`。成員的標籤在工作簡述前加上 index，例如 `HuFa (Reviewer) - 01 review spec`。
@@ -162,7 +162,6 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 - **IMPACT**：收到 `[ZEUS] IMPACT <來源 index> | <說明檔路徑>` 後讀說明檔，在本 pane 請使用者裁決是否影響自己的 spec。需要改 spec 就重新取得使用者核准；檔案清單或相依有變時，依上方規則重送 `APPROVED`。
 - **大PM 換 pane**：收到 `[ZEUS] PANE <新 pane ID>` 後，之後的狀態行都改送新的 pane ID。
 - **共用 worktree**：同一時間只有持有 `GO` 的小PM 可以讓 Worker 改檔。持有 `GO` 的小PM 送 `DONE` 或 `CANCELLED` 前，自己的變更要已 commit 或經使用者同意清除，讓 `git status --short` 與派工檔的「既有變更」相同；既有變更不屬於這個 issue，不修改也不 commit。沒有持有 `GO` 就沒有自己的變更，取消時直接送 `CANCELLED`，不必檢查。
-- **整合驗收**：派工檔有 `模式：整合驗收` 時，進度清單只做第 1、2、8 項，第 3-7 項標為略過，送 `PLANNING` 後直接驗收並送 `DONE`。發現需要改 code 時，恢復第 3-7 項的一般流程。
 - **Issue tracker**：依專案指引更新、留言、建立 issue 或變更狀態，每次寫入前都要在本 pane 取得使用者同意。`DONE` 不自動變更 tracker。repo 內的 tracker 在取得 `GO` 前只把待辦記在外部 spec，持有 `GO` 時才可經同意寫入並納入該次 commit，不碰既有變更基準內的檔案。
 
 用 `herdr agent prompt <大PM pane ID> "<狀態行>"` 回報，只送一行，不附決策、問題內容、review findings 或測試輸出：
@@ -173,7 +172,7 @@ PM 的廠牌由當前 agent 決定：Claude Code 為 Claude，Codex 為 GPT。�
 
 | 狀態 | 時機 | 欄位 |
 |---|---|---|
-| `PLANNING` | 本 skill 載入後，開始寫 spec 或整合驗收前 | 無 |
+| `PLANNING` | 本 skill 載入後，開始寫 spec 前 | 無 |
 | `WAITING_USER` | 開始等使用者回覆前；同一階段只送一次 | `approval` 或 `blocker` (`grilling`、`execution` 在載入本 skill 前已送過) |
 | `APPROVED` | 使用者已核准 spec，或重新核准且檔案清單或相依有變 | `檔案：<預計修改的路徑>；相依：<必須先完成的個別 index，沒有就寫無>` |
 | `IMPLEMENTING` | 已開 Worker，或 blocker 解除後繼續 | 無 |

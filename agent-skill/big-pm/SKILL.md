@@ -20,11 +20,11 @@ disable-model-invocation: true
 | 定位與讀取 tracker 所需的專案指引段落 | tracker 中的留言、附件、橋接連結內容 |
 | issue 標題與內文前 1500 字 (不含留言) | spec、決策表、review findings |
 | HERMES 的派工表 | code、diff、測試輸出與報告 |
-| 小PM 的狀態行 | 小PM 與其成員的 pane 畫面 (例外只有 §4 步驟 5、6 的派工檢查) |
+| 小PM 的狀態行 | 小PM 與其成員的 pane 畫面 (例外只有 §4 步驟 5 的派工檢查) |
 | `git log --oneline -n 10`、`git status --short`、進度檔 | `IMPACT` 附的說明檔 |
 
 - **不當傳聲筒**：grilling、spec 核准、blocker 裁決都由使用者在小PM 的 pane 直接進行。使用者在你這裡回答或核准某個 issue 的內容時，只回覆該去哪個 pane，不代轉、不代為核准。
-- **只開 HERMES 與小PM**：Reviewer、Worker 由小PM 自己開，你不指揮他們。
+- **只開 HERMES 與小PM**：HERMES 有兩種，`Code-Explorer` 只讀 (§2)，`Integrator` 做整合驗收 (§7)。Reviewer、Worker 由小PM 自己開，你不指揮他們。
 - **不改 code、不 commit、不寫 tracker**：issue 更新、留言、建立與狀態變更由負責的小PM 在自己的 pane 取得使用者同意後執行。
 - 小PM 傳來狀態行以外的內容時，不處理內容，請對方只重送狀態行。
 
@@ -40,7 +40,7 @@ disable-model-invocation: true
 - [ ] 4. 依梯次開小PM grilling；每位都回報第一行 WAITING_USER (§4)
 - [ ] 5. 依 APPROVED 的檔案清單與相依定下實作順序 (§6)
 - [ ] 6. 依序 GO，全部 DONE 或 CANCELLED (§6)
-- [ ] 7. 整合驗收：整合小PM 回報 DONE；沒有兩個以上 issue 進同一個 branch 時略過 (§7)
+- [ ] 7. 整合驗收：HERMES (Integrator) 回報 DONE；沒有兩個以上 issue 進同一個 branch 時略過 (§7)
 - [ ] 8. 回報使用者 (§7)
 
 | 順序 | 梯次 | index | 小PM | pane | 狀態 | SHA |
@@ -54,7 +54,7 @@ disable-model-invocation: true
 
 步驟 4 到 6 會重疊：後面梯次還沒開時，前面梯次照常定順序、放行。
 
-進度檔是 `~/.local/state/big-pm/<repo>-<branch>.md` (`<repo>` 是 `git rev-parse --show-toplevel` 的目錄名，branch 的 `/` 換成 `-`)，內容是上面的清單與表格，另記 tracker 指引位置 (或無)、每個 index 與原始 reference 的對應、各組 alias 與 spec 路徑，以及恢復排程需要的資料：已核准的 flow chart、每項的梯次、決策相依、檔案相依與開啟時機 (§3)、worktree 路徑與既有變更基準 (§1)、每個 issue 的 `APPROVED` 檔案清單與相依、目前持有 `GO` 的小PM 與該 `GO` 的 HEAD、尚未處理完的 `IMPACT`。每次狀態改變都先更新進度檔再回覆，compact 或換 session 後才能接續。同名目錄 `~/.local/state/big-pm/<repo>-<branch>/` (下稱「狀態目錄」) 放各小PM 的派工檔、spec 與說明檔，不放在 repo 內，避免弄髒共用 worktree。兩者都先在 ZEUS 端展開成絕對路徑，再寫進進度檔、`--add-dir` 與 prompt，不傳 `~`：shell 或 Herdr 不一定會展開它。
+進度檔是 `~/.local/state/big-pm/<repo>-<branch>.md` (`<repo>` 是 `git rev-parse --show-toplevel` 的目錄名，branch 的 `/` 換成 `-`)，內容是上面的清單與表格，另記 tracker 指引位置 (或無)、每個 index 與原始 reference 的對應、各組 alias 與 spec 路徑，以及恢復排程需要的資料：已核准的 flow chart、每項的梯次、決策相依、檔案相依與開啟時機 (§3)、worktree 路徑與既有變更基準 (§1)、每個 issue 的 `APPROVED` 檔案清單與相依、目前持有 `GO` 的小PM 與該 `GO` 的 HEAD、尚未處理完的 `IMPACT`。每次狀態改變都先更新進度檔再回覆，compact 或換 session 後才能接續。同名目錄 `~/.local/state/big-pm/<repo>-<branch>/` (下稱「狀態目錄」) 放各小PM 的派工檔、spec 與說明檔，不放在 repo 內，避免弄髒共用 worktree。兩者都先在 ZEUS 端展開成絕對路徑，再寫進進度檔、啟動參數與 prompt，不傳 `~`：shell 或 Herdr 不一定會展開它。
 
 ## 1. 前置檢查
 
@@ -70,7 +70,7 @@ Herdr 指令細節以 `herdr` skill 為準。
 
 ### Pane 位置
 
-- **你的 tab**：HERMES 與每位小PM (含整合小PM) 都開在你目前的 tab，獨立 worktree 也一樣。你在左側，你開的 pane 在你右側由上往下排。先用 `herdr pane layout --pane <自己的 pane ID>` 看版面：tab 內還沒有你開的 pane 時執行 `herdr pane split <自己的 pane ID> --direction right --cwd <目錄> --no-focus`；已有時對其中高度最大的執行 `herdr pane split <該 pane ID> --direction down --cwd <目錄> --no-focus`。不分割使用者原有的 pane，不設數量上限，也不自動開第二個 tab。
+- **你的 tab**：HERMES 與每位小PM 都開在你目前的 tab，獨立 worktree 也一樣。你在左側，你開的 pane 在你右側由上往下排。先用 `herdr pane layout --pane <自己的 pane ID>` 看版面：tab 內還沒有你開的 pane 時執行 `herdr pane split <自己的 pane ID> --direction right --cwd <目錄> --no-focus`；已有時對其中高度最大的執行 `herdr pane split <該 pane ID> --direction down --cwd <目錄> --no-focus`。不分割使用者原有的 pane，不設數量上限，也不自動開第二個 tab。
 - **小PM 的 tab**：小PM 載入 `team` skill 後，會先把自己的 pane 搬到同 workspace 的新 tab 再送 `PLANNING`，Reviewer、Worker 都開在那裡。搬移由小PM 執行，你不代搬。tab 名稱是小PM pane 標籤中 `(小PM) - ` 之後的文字，pane ID 不變。
 - `PLANNING` 之後提醒使用者去小PM 的 pane 時，同時寫出 tab 名稱與 pane ID。
 
@@ -129,7 +129,7 @@ Herdr 指令細節以 `herdr` skill 為準。
 
    有效的派工表必須含每個待查 issue 的資料列。exit code 不是 0，或只有表頭與 `<...>` 佔位文字 (那是 prompt 回顯的範本) 都算無效：請 HERMES 依格式重貼一次，仍無效就告知使用者並停止，不用它排序。
 
-HERMES 的 session 保留到使用者核准派工，供重新探索沿用。
+Code-Explorer 的 session 保留到使用者核准派工，供重新探索沿用。
 
 ## 3. 派工核准
 
@@ -187,30 +187,21 @@ flow 需要改變時 (新增、取消、重排 issue，或相依有變)，重畫
 同梯次的小PM 逐位完成以下步驟，不必等前一位談完：
 
 1. 準備 pane：依 §1「Pane 位置」在自己的 tab 開 pane，cwd 設在指派的 worktree。核准獨立 worktree 時，先從目前 HEAD 建立。
-2. 啟動，alias 用 `pm-<stem>`。將派工 index 轉小寫，非 `a-z0-9` 的連續字元換成 `-`，去掉首尾的 `-`，空值用 `task`，超過 26 字元就截到 26 字元並去掉尾端的 `-` (Herdr 的 agent 名稱上限 32 字元，扣掉 `pm-` 與序號 `-NN`)。例如 `#616+#618` 用 `pm-616-618`；兩個 Asana GID `1201234567890123+1201234567890124` 用 `pm-1201234567890123-120123456`。若 alias 為保留的 `pm-integration`、alias 或 spec 路徑已占用，在 stem 後加 `-2`、`-3` 直到兩者都可用。stem 僅用於 alias 和檔名，不改 index。`<狀態目錄>` 是「進度」一節的狀態目錄 (絕對路徑)，先建立好，小PM 才能寫 spec：
+2. 啟動，alias 用 `pm-<stem>`。將派工 index 轉小寫，非 `a-z0-9` 的連續字元換成 `-`，去掉首尾的 `-`，空值用 `task`，超過 26 字元就截到 26 字元並去掉尾端的 `-` (Herdr 的 agent 名稱上限 32 字元，扣掉 `pm-` 與序號 `-NN`)。例如 `#616+#618` 用 `pm-616-618`；兩個 Asana GID `1201234567890123+1201234567890124` 用 `pm-1201234567890123-120123456`。若 alias 或 spec 路徑已占用，在 stem 後加 `-2`、`-3` 直到兩者都可用。stem 僅用於 alias 和檔名，不改 index。`<狀態目錄>` 是「進度」一節的狀態目錄 (絕對路徑)，先建立好，小PM 才能寫 spec：
 
    ```
    herdr agent start <alias> --kind codex --pane <ID> -- -m <model> [-c model_reasoning_effort=<effort>] --sandbox workspace-write --add-dir <狀態目錄>
-   herdr agent start <alias> --kind claude --pane <ID> -- --remote-control "<pane 標籤>" --model <model> [--effort <effort>] --permission-mode auto --add-dir <狀態目錄>
+   herdr agent start <alias> --kind claude --pane <ID> -- --remote-control "<pane 標籤>" --settings '{"permissions":{"allow":[<狀態目錄規則>]}}' --model <model> [--effort <effort>] --permission-mode auto
    ```
 
    effort 為 `null` 就省略該參數。`<pane 標籤>` 與步驟 3 的相同；`--remote-control` 讓使用者能從手機或瀏覽器回覆小PM，只用於 Claude Code 小PM，HERMES 不帶。
 
+   `<狀態目錄規則>` 是 `"Read(/<狀態目錄>/**)","Edit(/<狀態目錄>/**)"`，絕對路徑前要多一個 `/`：Linux 寫成 `Read(//home/me/.local/state/big-pm/<repo>-<branch>/**)`，Windows 寫成 `Read(//c/Users/me/.local/state/big-pm/<repo>-<branch>/**)`。Claude Code 不用 `--add-dir`，因為目錄沒信任過時會停在確認畫面，而 `agent_status` 仍是 `idle`。
+
    回 `agent_not_ready` 表示停在啟動畫面，例如新建 worktree 第一次使用時的目錄信任確認：請使用者到該 pane 處理，等 `herdr agent get <alias>` 回 `idle` 再繼續，不代按。
 3. `herdr pane rename <pane_id> "<PM 名稱> (小PM) - <index> <工作簡述>"`，例如 `ZMen (小PM) - #612 R1 TCP recovery`。PM 名稱依隊伍：`claude` 是 `ZMen`、`gpt` 是 `SOLAR`。使用者靠這個標籤找到要回覆的 pane。
 4. 把下方「派工檔」寫到 `<狀態目錄>/dispatch-<stem>.md`。
-5. Claude Code 小PM 先確認沒有停在 `--add-dir` 的目錄信任畫面。此時 `agent_status` 仍是 `idle`，直接送 prompt 會落在選單上，而預設選項是不加入目錄。只輸出符合的行數，不讀畫面內容：
-
-   ```bash
-   herdr agent read <alias> --source visible | grep -Fc 'No, start without it'
-   ```
-
-   ```powershell
-   @(herdr agent read <alias> --source visible | Select-String -SimpleMatch 'No, start without it').Count
-   ```
-
-   不是 `0` 就請使用者到該 pane 選 `Yes, add it`，由使用者自己選；使用者說選好後再查一次，為 `0` 才往下。
-6. 只送一行：
+5. 只送一行：
 
    ```
    herdr agent prompt <alias> "讀取大PM 派工檔並照做：<派工檔絕對路徑>" --wait --until working --timeout 15000
@@ -254,7 +245,7 @@ grilling 途中發現需求取決於另一個 issue 尚未定案的結論時，�
 | 狀態 | 欄位 | 你的動作 |
 |---|---|---|
 | `WAITING_USER` | `grilling`、`execution`、`approval`、`blocker` 或 `dependency <index>` | 提醒使用者去該 pane，不問內容；`execution` 表示共識已定，請使用者在該 pane 輸入派工檔的執行指令；`dependency` 表示使用者已同意暫停，不必提醒，依下方「等待前置」處理 |
-| `PLANNING` | 無 | team skill 已載入，小PM 已搬到自己的 tab，正在寫 spec 與 review (整合小PM 是開始驗收)；更新進度，檢查下一梯次能否開啟 (§3) |
+| `PLANNING` | 無 | team skill 已載入，小PM 已搬到自己的 tab，正在寫 spec 與 review；更新進度，檢查下一梯次能否開啟 (§3) |
 | `APPROVED` | `檔案：<預計修改的路徑>；相依：<必須先完成的 index，沒有就寫無>` | 處理下方「等待前置」，檢查下一梯次能否開啟 (§3)，再進 §6 |
 | `IMPLEMENTING` | 無 | 更新進度 |
 | `DONE` | commit SHA、測試 `PASS` 或 `FAIL (使用者已接受)` | 進 §6 |
@@ -298,10 +289,4 @@ grilling 途中發現需求取決於另一個 issue 尚未定案的結論時，�
 
 ## 7. 整合驗收與結案
 
-各 issue 單獨通過，不代表合在一起沒問題。有兩個以上 issue 進同一個 branch 時，全部 `DONE` 或 `CANCELLED` 後另開一位整合小PM，依 §4 啟動，隊伍與模型先經使用者核准，並做以下調整：
-
-- 整合指令與回報使用固定角色名 `integration`，alias `pm-integration`，pane 標成 `<PM 名稱> (小PM) - 整合驗收`。
-- 派工檔在 `大PM：` 那行之後加一行 `模式：整合驗收`；`前置 spec` 寫無；「現在只做 grilling」的三步改成：送 `[integration] WAITING_USER | pane <小PM 的 pane ID> | execution`，請使用者輸入執行指令，然後停下來等。任務改為：`整合驗收 <index 與 SHA 清單>：獨立 worktree 時先合併；跑完整測試，檢查跨 issue 衝突，視需要安排實機測試。merge、push、開 PR、連線實機前，都在本 pane 取得使用者同意。`
-- 不需要改 code 時，它會略過 spec 與 Worker，直接驗收。需要修正時照一般流程送 `APPROVED`，你確認沒有其他小PM 持有 `GO` 後放行。
-
-最後回報使用者：進度表、各 issue 的 SHA、整合結果，以及仍開著的 pane。使用者要求時才關閉 pane 或移除 worktree。
+全部 issue 都是 `DONE` 或 `CANCELLED` 後，才讀 [references/integration.md](references/integration.md) 並照做；在那之前不讀，節省 context。不需要整合驗收時也要讀，結案回報的規則在同一份檔案。

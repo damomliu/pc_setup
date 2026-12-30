@@ -43,4 +43,6 @@ Reviewer 與 Worker 使用相同的 sandbox / permission。唯讀模式會擋掉
 
 可寫範圍 (本檔的 main repo 指 PM 的 cwd，可能是使用者預先建立的 worktree)：
 - Worker：pane cwd 設在被指派的 worktree；獲准直接改 main repo 時 (簡單的 plan/spec) 設在 main repo。
-- Reviewer：pane cwd 設在 main repo (可寫 review / verification 檔)。Code review 重用 plan review 的 Reviewer session 還是新建，依 [../SKILL.md](../SKILL.md) §4 步驟 5 的條件。新建且 Worker 在另開的 worktree 時，以 `--add-dir <worktree>` 加入每個待審的 worktree (Codex、Claude Code 同名參數)，因為 `--add-dir` 只能在啟動時加，plan review 的 session 沒有這些目錄。
+- Reviewer：pane cwd 設在 main repo (可寫 review / verification 檔)。Code review 重用 plan review 的 Reviewer session 還是新建，依 [../SKILL.md](../SKILL.md) §4 步驟 5 的條件。新建且 Worker 在另開的 worktree 時，啟動時要開放每個待審的 worktree，因為 plan review 的 session 沒有這些目錄的權限：
+  - Codex：每個 worktree 帶一個 `--add-dir <worktree>`。
+  - Claude Code：在 `--settings` 的 `permissions.allow` 為每個 worktree 加一條 `"Read(/<worktree>/**)"`。絕對路徑前要多一個 `/`，例如 `Read(//home/me/repo-wt/**)`、Windows 的 `Read(//c/Users/me/repo-wt/**)`。不用 `--add-dir`，因為目錄沒信任過時會停在確認畫面。
