@@ -57,6 +57,11 @@
 - Windows
     - 檔案總管不顯示"圖庫"
     - 時鐘顯示"秒"
+    - 系統 > 多工 > 貼齊視窗: 保留貼齊功能, 取消以下四個選項 (HKCU Explorer\Advanced)
+        - SnapAssist=0: 貼齊後不建議旁邊可以放哪些視窗
+        - EnableSnapAssistFlyout=0: 游標停在最大化按鈕時不顯示貼齊版面配置
+        - EnableSnapBar=0: 視窗拖到螢幕頂端時不顯示貼齊版面配置
+        - EnableTaskGroups=0: 工作列, Alt+Tab 等處不顯示貼齊群組, 避免併排後 WIN+N 的視窗順序亂掉
 - 雙螢幕、雙電腦
     - PowerToys - 無框線滑鼠
     - script `dual_display.ps1`（桌面捷徑「Display」）
