@@ -27,7 +27,36 @@ Set-Alias -Name f -Value flutter
 # claude：cl 當 claude
 Set-Alias -Name cl -Value claude
 
-# codex：cx 當 codex
+# Codex: Herdr uses -NoExit -Command to start an interactive prompt.
+$codexInteractive = $Host.Name -eq 'ConsoleHost'
+$codexNoExit = $false
+foreach ($option in [Environment]::GetCommandLineArgs()) {
+    if ($option -match '^[-/](?:noni\w*)$') {
+        $codexInteractive = $false
+        break
+    }
+    if ($option -match '^[-/](?:noe\w*)$') {
+        $codexNoExit = $true
+    }
+    if ($option -match '^[-/](?:c(?:ommand.*)?|ec|e(?:nc\w*)?|f(?:ile)?)$') {
+        $codexInteractive = $codexInteractive -and $codexNoExit
+        break
+    }
+}
+if ($codexInteractive) {
+    # Herdr invokes ExternalScript directly, but uses Start-Process for an alias.
+    $codexDir = "$HOME\Documents\pc_setup\power_shell\codex"
+    $codexWrapper = Join-Path $codexDir 'codex.ps1'
+    $codexCli = Get-Command codex -All -CommandType ExternalScript,Application -ErrorAction Ignore |
+        Where-Object { $_.Source -ne $codexWrapper } |
+        Select-Object -First 1
+    if ($codexCli -and (Test-Path -LiteralPath $codexWrapper -PathType Leaf)) {
+        Set-Alias -Name codex-daemon -Value $codexCli.Source
+        if (($env:PATH -split ';') -notcontains $codexDir) {
+            $env:PATH = "$codexDir;$env:PATH"
+        }
+    }
+}
 Set-Alias -Name cx -Value codex
 
 # ipcweb：IPC 設備網頁 SSH tunnel（MCM-204 / Edge-3）

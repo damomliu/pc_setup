@@ -87,6 +87,10 @@ preview 完整顯示 agent、model、CLI 參數與 prompt (包含實際 effort),
 
 ## ChatGPT Codex
 
+Windows 和 WSL Ubuntu-24.04 的互動式 TUI 預設以 `--no-daemon` 啟動, 請見 [shell 部署與還原](../power_shell/power_shell.md#互動式-codex-tui)。Codex 0.180.0 的 `features.daemon_auto_start=false` 只關閉自動啟動, 仍可連上既有 daemon。這項 TUI 設定由 shell 處理, 獨立於下方的 config 同步。
+
+各 TUI 使用自己的 app-server。需要從共用 daemon 接手正在執行的對話時, 用 `codex-daemon` 啟動。既有 remote control 仍可使用共用 daemon, 獨立 TUI 可能無法從該 daemon 即時接手。Desktop 與 VS Code 直接呼叫 executable 時會繞過 shell wrapper。歷史對話可見性和即時接手需分別驗證。
+
 ### 佈署
 
 用 [sync_codex.py](src/sync_codex.py) 同步到 Windows 與 WSL（`--pull-win` / `--pull-wsl` 可從 Windows 或 WSL 收回 repo）：`AGENTS.md` 整檔覆寫；`codex-config.toml` 列出的 key（含 `[tui]` 這類 section，頂層 `model` / `model_reasoning_effort` 除外）合併至各自的 `$HOME/.codex/config.toml`，保留既有 model 與未受管設定（用法見 sync 用法）。

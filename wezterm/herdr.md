@@ -10,6 +10,14 @@
 - Windows 與 WSL 的 Herdr 設定各自獨立, 需分別合併並在各自環境執行 reload
 - 以已安裝的 Herdr 0.9.3 為準; 下次啟動 Herdr 時載入.已開啟的 client 可用 `Ctrl+B, Shift+R` reload config
 
+## Codex session 還原
+
+Herdr 0.9.5 的 `herdr agent start` 在互動式 shell 啟動 Codex, 還原時向 pane 輸入 `codex resume <id>`。Windows PowerShell 和 WSL Bash 的 [shell 設定](../power_shell/power_shell.md#互動式-codex-tui) 會對這兩條路徑加上 `--no-daemon`, 讓各 TUI 使用自己的 app-server。既有 pane 需重新載入設定或另開新 shell。
+
+驗證時在兩端各用兩個專用 pane 啟動新 TUI, 核對 process 參數含 `--no-daemon`。依 A、B、A 順序送出 prompt, 每次比對各自的 Codex thread ID、`herdr agent list` 和 `session.json` 的 `agent_session`。Windows 的檔案位於 `%APPDATA%\herdr\session.json`, WSL 位於 `~/.config/herdr/session.json`。記錄當時的 hook 版本。
+
+Herdr 也能從 `resume <id>` 啟動參數記錄 ID。手動 resume 成功後, 仍需在下次正常開機或獨立測試 session 經核准重啟後, 另行驗證自動還原的兩個 pane 都回到原對話, 送出 prompt 後 ID 仍正確。既有快照中的錯誤 ID 需另行處理。
+
 ## Popup 標題
 
 自訂 popup 第一行以粗體亮青色顯示標題 (ANSI `1;96`), 標題結尾重設樣式, 通常空一行後顯示內容. 關閉其他 panes 的 popup 採用緊湊版面, 標題下方直接顯示內容.
