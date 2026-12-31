@@ -47,7 +47,7 @@ Herdr 也能從 `resume <id>` 啟動參數記錄 ID。手動 resume 成功後, �
 - `Alt+Shift+方向鍵` -- 調整 pane 大小
 - `Ctrl+Alt+Shift+方向鍵` -- 與該方向的 pane 交換位置; 保留 `Prefix, Shift+H/J/K/L` 對應左/下/上/右
 - `Alt+Z` -- 切換 pane zoom
-- `Prefix, Shift+O` -- [關閉目前 tab 的其他 panes](#關閉目前-tab-的其他-panes), 保留原先聚焦的 pane
+- `Prefix, Shift+O` -- [關閉目前 tab 的其他 panes](#關閉目前-tab-的其他-panes), 保留原先聚焦的 pane, 可選擇同時關閉其他 tabs
 - `Ctrl+B` 放開後 `;` (`Prefix, ;`) -- 回到前次聚焦的 pane, 可跨 tab/workspace
 - `Prefix, \` -- 左右分割 pane
 - `Prefix, Shift+P` -- 命名 pane(herdr 預設). 名稱畫在 pane 外框上; 設定 `[ui] pane_borders = "always"` 讓 tab 只有單一 pane 時也畫外框並顯示名稱
@@ -92,7 +92,15 @@ Windows 與 WSL 使用各自的 Fresh 0.5.13。兩組快捷鍵都沿用目前 pa
 
 ### 關閉目前 tab 的其他 panes
 
-按 `Ctrl+B, Shift+O` 開啟 popup, 寬度為終端區域的 50%, 高度為 33%。顯示保留的 pane ID (有命名時附上名稱) 和待關閉的 pane IDs。`[Y/O] 關閉, 其他鍵取消` 表示按 `y`、`Y`、`o` 或 `O` 立即關閉, 無須按 Enter。確認後會重查 pane 清單, 若清單變動或關閉失敗就停止並回報已確認關閉的數目。
+按 `Ctrl+B, Shift+O` 開啟 popup, 寬度為終端區域的 50%, 高度為 33%. 顯示保留的 pane ID (有命名時附上名稱), 目前 tab 的其他 pane IDs, 以及同 workspace 的其他 tabs (label, pane 數, agent 狀態). `working` 與 `blocked` 以醒目顏色標示.
+
+按鍵立即生效, 無須按 Enter, 也沒有二次確認. 無效的選項不顯示, 按下等同取消.
+
+- `[Y/O]` -- 關閉目前 tab 的其他 panes. 只有一個 pane 時不提供.
+- `[A]` -- 先關閉同 workspace 的其他 tabs, 再關閉目前 tab 的其他 panes, 只留下原先聚焦的 pane. 沒有其他 tab 時不提供. 不影響其他 workspace.
+- 其他鍵 -- 取消.
+
+tabs 過多時截斷清單, 並顯示未列出的 tab 數及其中 `working` / `blocked` 的數目. 每次關閉前重查清單 (`[Y/O]` 只比對目前 tab, `[A]` 比對整個 workspace), 若 tab 或 pane 有增減, 或關閉失敗, 就停止並回報已確認關閉的 tabs 和 panes 數.
 
 - Windows: 把 [herdr-close-other-panes.ps1](src/herdr-close-other-panes.ps1) 複製到 `%APPDATA%\herdr\`, 合併 [Herdr 設定範本](config/herdr-config.toml) 的 `prefix+shift+o` command。
 - WSL: 把 [herdr-close-other-panes.py](src/herdr-close-other-panes.py) 複製到 `~/.config/herdr/`, 合併相同的 command, 並使用 `python3 "$HOME/.config/herdr/herdr-close-other-panes.py"`。
